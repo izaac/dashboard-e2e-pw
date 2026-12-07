@@ -530,3 +530,27 @@ Husky + lint-staged runs on every commit:
 - Visual snapshot baselines used by visual tests live under snapshots/ (community and prime variants) and are versioned normally; the pre-commit guard blocks only evidence-<issue>/ paths, never those baselines.
 - The terminal step for validating a scenario is: run the suite, review the evidence, copy the final reviewed set into plans/qa-<issue>-evidence/ in the ui-qa-plans repo, and commit it there together with the matching plans/qa-<issue>-comment.md update.
 - Text-only agents never interpret screenshots directly: they either receive pre-split visual work, or they record a VISUAL REQUEST card (file paths and exact questions) in their report and defer; the parent routes it to the vision seat and resumes that session on the cards.
+
+---
+
+## Where new specs go
+
+Every new e2e spec and its helpers (payload blueprints, page objects, fixtures) live in this repo, under e2e/tests, e2e/po, e2e/blueprints and support/fixtures, following the existing folder for the feature.
+
+Issue QA plans and manual steps live in the ui-qa-plans repo, not here.
+
+Cluster prerequisites for a spec are created through the Rancher API in beforeAll and removed in afterAll. Do not drive the cluster create form unless the scenario is testing that form.
+
+Do not commit or push without an explicit request. Never put secret values in the repo.
+
+Before finishing a spec task, run eslint and tsc on the changed files.
+
+---
+
+## Spec and runner gotchas
+
+- Side-nav cluster chip: the chip only renders for clusters in the `pinned-clusters` user preference. Set the preference through the API in setup and restore it in cleanup; do not assume a fresh user has any pinned clusters.
+- Welcome dialog: for the standard user the welcome dialog can reappear after `goToAndWait()`. Dismiss it right after that navigation, not only after login.
+- Host Playwright Chromium does not start on NixOS. Run specs through `scripts/local.sh` (containerized runner) instead of host `npx playwright test`.
+- `scripts/local.sh` evals `muster env` and the container reads `API` from the repo `.env`, so against an existing Rancher it can pick up a stale API host. Workaround (shim recipe): point `MUSTER` at a no-op stub script that exits 0, and put a `docker` wrapper first on `PATH` that turns `docker compose -f <file>` into `docker compose -f <file> -f <override.yml>`, where the override sets `services.tests.environment.API` to the current host. Keep the stub, wrapper and override under /tmp/opencode/<issue>/, never in the repo.
+- Suite auth setup sets the `auth-user-session-ttl-minutes` setting to 0 and creates `standard_user`. After an ad hoc run against a shared Rancher, restore the setting and remove the user unless the next run needs them.

@@ -67,6 +67,16 @@ export default class HomePagePo extends PagePo {
     return this.clusterRow(clusterName).locator('.cluster-badge-icon');
   }
 
+  /** Get the badge chip that carries the `disabled` (dimmed) class inside a cluster row by name */
+  clusterRowBadgeChip(clusterName: string): Locator {
+    return this.clusterRowBadge(clusterName).locator('.cluster-badge-logo');
+  }
+
+  /** Get the name link of a cluster row, which only exists while the cluster can be explored */
+  clusterRowNameLink(clusterName: string): Locator {
+    return this.clusterRow(clusterName).locator('.cluster-name a');
+  }
+
   /** Get the badge text inside a cluster row by name */
   clusterRowBadgeText(clusterName: string): Locator {
     return this.clusterRowBadge(clusterName).locator('.cluster-badge-logo-text');

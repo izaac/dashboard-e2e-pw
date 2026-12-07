@@ -39,6 +39,10 @@ export default class ListRowPo {
     return this.rowLocator.locator('.cluster-badge-icon');
   }
 
+  badgeChip(): Locator {
+    return this.badge().locator('.cluster-badge-logo');
+  }
+
   badgeText(): Locator {
     return this.badge().locator('.cluster-badge-logo-text');
   }
