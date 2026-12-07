@@ -94,6 +94,11 @@ export default class BurgerMenuPo extends ComponentPo {
     return this.burgerMenuGetNavClusterByLabel(name).locator('xpath=ancestor::*[contains(@class,"option")]').first();
   }
 
+  /** Get the badge chip that carries the `disabled` (dimmed) class for a cluster in the switcher */
+  clusterBadgeChip(name: string): Locator {
+    return this.clusterOptionWrapper(name).locator('.cluster-badge-logo');
+  }
+
   /** Get the menu item wrapper for highlight state checks */
   menuItemWrapper(name: string): Locator {
     return this.burgerMenuGetNavMenuByLabel(name).locator('..');

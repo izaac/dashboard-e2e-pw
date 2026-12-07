@@ -4,6 +4,7 @@ import TabbedPo from '@/e2e/po/components/tabbed.po';
 import ResourceTablePo from '@/e2e/po/components/resource-table.po';
 import { HeaderPo } from '@/e2e/po/components/header.po';
 import ClusterResourceStatusPo from '@/e2e/po/components/cluster-resource-status.po';
+import CustomBadgeDialogPo from '@/e2e/po/components/custom-badge-dialog.po';
 
 /**
  * Page object for the Cluster Dashboard / Explorer landing page.
@@ -23,6 +24,10 @@ export default class ClusterDashboardPagePo extends PagePo {
 
   customBadge(): Locator {
     return this.page.locator('[data-testid="custom-badge-dialog"]');
+  }
+
+  customBadgeDialog(): CustomBadgeDialogPo {
+    return new CustomBadgeDialogPo(this.page);
   }
 
   customizeAppearanceButton(): Locator {

@@ -9,6 +9,13 @@ export default class ProvClusterListPo extends BaseResourceList {
       .locator('[data-testid="cluster-manager-list-explore-management"]');
   }
 
+  exploreDisabled(clusterName: string): Locator {
+    return this.resourceTable()
+      .sortableTable()
+      .rowElementWithName(clusterName)
+      .locator('[data-testid="cluster-manager-list-explore"]');
+  }
+
   state(clusterName: string): Locator {
     return this.resourceTable().sortableTable().rowElementWithName(clusterName).locator('td').nth(1);
   }
