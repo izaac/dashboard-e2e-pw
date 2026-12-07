@@ -1,0 +1,5 @@
+# Deliberate fake credential fixtures
+docs/RUNNING-TESTS.md
+e2e/tests/pages/explorer2/storage/secrets-type-sub-type.spec.ts
+e2e/tests/pages/fleet/gitrepo.spec.ts
+e2e/tests/pages/users-and-auth/saml-ldap-search.spec.ts
