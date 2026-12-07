@@ -84,6 +84,10 @@ main() {
   select_docker_host
 
   case "$cmd" in
+    up | test | down) acquire_run_lock "$cmd" "$@" ;;
+  esac
+
+  case "$cmd" in
     up) apply_external_tag_defaults; ensure_up "$INSTANCE" ;;
     test) run_tests "$@" ;;
     down) "$MUSTER" down --provider "$PROVIDER" --instance "$INSTANCE" ;;

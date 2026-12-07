@@ -18,3 +18,9 @@ git add e2e/po/INDEX.md
 
 # Validate the Playwright runner compose config
 TEST_BASE_URL=dummy docker compose -f docker-compose.pw.yml config -q
+
+# Mechanical golden-rules gate (fast mode: tracked evidence + PO index only)
+scripts/check-golden-rules --hook --summary || {
+  scripts/check-golden-rules --hook >&2
+  exit 1
+}

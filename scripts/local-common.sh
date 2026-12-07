@@ -72,6 +72,45 @@ select_docker_host() {
 # muster names the k3d network after the instance: instance e2e -> k3d-e2e.
 k3d_network() { printf 'k3d-%s' "$1"; }
 
+# Only one mutating run (provision, test, teardown) may touch the shared Rancher
+# instances and the test-results/blob-report dirs at a time. The lock is an
+# exclusive flock on RUN_LOCK_FILE (fd 9); the holder's PID, start time, and
+# command line are written into the same file so a refused caller can name it.
+# The kernel drops the flock when the process exits, so a crash cannot wedge it.
+# Background shard jobs (local-sharded.sh) inherit fd 9 on purpose: the lock
+# stays held until the last shard job finishes, even if the parent is killed.
+RUN_LOCK_DIR="${RUN_LOCK_DIR:-/tmp/opencode}"
+RUN_LOCK_FILE="$RUN_LOCK_DIR/dashboard-e2e-pw.run.lock"
+
+acquire_run_lock() {
+  command -v flock >/dev/null 2>&1 || die "flock not found; it is required to serialise mutating runs."
+  mkdir -p "$RUN_LOCK_DIR"
+  exec 9>>"$RUN_LOCK_FILE"
+  if ! flock -n 9; then
+    echo "ERROR: another mutating run holds $RUN_LOCK_FILE." >&2
+    if [ -s "$RUN_LOCK_FILE" ]; then
+      echo "       Current holder:" >&2
+      sed 's/^/         /' "$RUN_LOCK_FILE" >&2
+    else
+      echo "       Holder info is not available." >&2
+    fi
+    echo "       Wait for it to finish; never run two mutating runs against one Rancher." >&2
+    exit 1
+  fi
+  {
+    echo "pid: $$"
+    echo "started: $(date -Is)"
+    echo "command: $0 $*"
+  } >"$RUN_LOCK_FILE"
+  trap release_run_lock EXIT
+}
+
+# Runs from the EXIT trap, so it also fires after a failed or interrupted run.
+release_run_lock() {
+  : >"$RUN_LOCK_FILE" 2>/dev/null || true
+  flock -u 9 2>/dev/null || true
+}
+
 # True for 1/true/yes/on (case-insensitive).
 is_truthy() {
   case "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" in
@@ -115,5 +154,7 @@ ensure_up() {
   # EXTERNAL == provisioning intent: muster pins server-url behind a cloudflared
   # tunnel so downstream nodes can register back. Internal runs skip it.
   is_truthy "${EXTERNAL:-}" && up_args+=(--external)
-  "$MUSTER" up "${up_args[@]}"
+  # fd 9 is closed so a long-lived child (e.g. a tunnel) cannot inherit the
+  # run lock and keep it held after this script exits.
+  "$MUSTER" up "${up_args[@]}" 9>&-
 }

@@ -1,0 +1,75 @@
+#!/bin/sh
+# Enforce repo commit style: imperative one-line subject (max 72 chars, no
+# trailing period, blank line before any body), no conventional prefixes, no
+# attribution trailers, no em/en dashes, no emojis.
+# POSIX sh: husky v9 runs this with `sh -e`, so bash-only syntax is not allowed.
+set -u
+
+msg_file="$1"
+
+# Drop the scissors line and everything below it (verbose-commit diffs), then
+# comment lines and leading blank lines, so only the real message is checked.
+# '#' lines are comments only after the first blank line (git appends its
+# comment block there), so a subject like "#123 Fix x" survives.
+body=$(sed '/^# ------------------------ >8 ------------------------$/,$d' "$msg_file" | awk '/^[[:space:]]*$/ { blank = 1 } !(blank && /^#/)') || true
+body=$(printf '%s\n' "$body" | sed '/./,$!d')
+subject=$(printf '%s\n' "$body" | head -n 1)
+second=$(printf '%s\n' "$body" | sed -n '2p')
+
+fail() {
+  echo "commit-msg: $1" >&2
+  echo "  offending line: $2" >&2
+  exit 1
+}
+
+# Whitespace-stripped emptiness checks, POSIX form.
+trim=$(printf '%s' "$subject" | tr -d '[:space:]')
+[ -n "$trim" ] || { echo "commit-msg: empty subject" >&2; exit 1; }
+
+if printf '%s\n' "$subject" | grep -qE '^[A-Za-z][A-Za-z0-9_-]*(\([^)]*\))?!?:\s'; then
+  fail "conventional commit prefix is not allowed" "$subject"
+fi
+
+trim2=$(printf '%s' "$second" | tr -d '[:space:]')
+if [ -n "$trim2" ]; then
+  fail "line 2 must be blank (one-line subject, then an optional body)" "$second"
+fi
+
+if [ "${#subject}" -gt 72 ]; then
+  fail "subject is ${#subject} chars, the limit is 72" "$subject"
+fi
+
+case "$subject" in
+  *.) fail "subject must not end with a period" "$subject" ;;
+esac
+
+if printf '%s\n' "$subject" | grep -qiE '^(added|fixed|updated|adds|fixes|updates|removes|changed)\b'; then
+  fail "use the imperative mood (Add, Fix, Update, Remove, Change)" "$subject"
+fi
+
+printf '%s\n' "$body" | while IFS= read -r line; do
+  if printf '%s\n' "$line" | grep -qiE '^[[:space:]]*(co-authored-by|generated[- ](by|with)|assisted-by|made[- ]with)\b'; then
+    fail "attribution trailer is not allowed" "$line"
+  fi
+done
+
+# Em dash U+2014 and en dash U+2013 as UTF-8 bytes, POSIX printf octal escapes.
+em=$(printf '\342\200\224')
+en=$(printf '\342\200\223')
+if printf '%s\n' "$body" | LC_ALL=C grep -q "$em\|$en"; then
+  bad=$(printf '%s\n' "$body" | LC_ALL=C grep "$em\|$en" | head -n 1)
+  fail "em or en dash is not allowed" "$bad"
+fi
+
+emoji_re='[\x{1F000}-\x{1FAFF}\x{2300}-\x{23FF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}]'
+rc=0
+printf '%s\n' "$body" | LC_ALL=C.UTF-8 grep -qP "$emoji_re" || rc=$?
+if [ "$rc" -eq 0 ]; then
+  bad=$(printf '%s\n' "$body" | LC_ALL=C.UTF-8 grep -P "$emoji_re" | head -n 1)
+  fail "emoji is not allowed" "$bad"
+elif [ "$rc" -ne 1 ]; then
+  echo "commit-msg: emoji scan failed (grep -P exit $rc); refusing to pass unchecked" >&2
+  exit 1
+fi
+
+exit 0

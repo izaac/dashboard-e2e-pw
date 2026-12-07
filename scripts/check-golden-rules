@@ -1,0 +1,238 @@
+#!/usr/bin/env bash
+# Mechanical gate for the AGENTS.md rules that can be checked without reading
+# code. Violations are printed one per line; the exit status is 1 when there is
+# at least one violation. Warnings never affect the exit status.
+#
+# Usage:
+#   scripts/check-golden-rules [--summary] [--hook] [PATH...]
+#
+#   (no PATH)  check the whole tree
+#   PATH...    restrict each check to the files or dirs given. A PATH may be a
+#              directory or a file; a file inside a checked directory (for
+#              example e2e/po/foo.po.ts) enables that whole directory's check,
+#              not only that file, because the checks compare the directory as
+#              a unit.
+#   --summary  print only the violation and warning counts
+#   --hook     fast mode for the pre-commit hook: run only the tracked-evidence
+#              and PO INDEX existence checks, skip the report-age checks and the
+#              INDEX content check (stale local artifacts must not block
+#              ordinary commits)
+#
+# Checks:
+#   1. test-results/ non-empty -> FAILURE-SUMMARY.md exists and is at least as
+#      new as the newest other file under test-results/.
+#   2. blob-report/ -> no file over 2 MB, nothing older than 7 days.
+#   3. playwright-report/index.html older than the newest e2e spec -> warning.
+#   4. e2e/po/INDEX.md exists and is current. Hook mode only checks existence
+#      (the pre-commit hook regenerates the index first); otherwise the real
+#      generator runs in a scratch copy and its output is diffed against the
+#      committed INDEX.md. When the generator cannot run, a warning is printed
+#      and the check is skipped.
+#   5. No tracked file matches an evidence-*/ path (run artifacts only).
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT"
+
+MAX_BLOB_BYTES=$((2 * 1024 * 1024))
+MAX_BLOB_AGE_DAYS=7
+
+summary=0
+hook=0
+scopes=()
+for arg in "$@"; do
+  case "$arg" in
+    --summary) summary=1 ;;
+    --hook) hook=1 ;;
+    -h | --help)
+      sed -n '2,/^$/p' "$0" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    --*)
+      echo "ERROR: unknown option: $arg" >&2
+      exit 2
+      ;;
+    *)
+      path="${arg#./}"
+      path="${path%/}"
+      # "." means the whole tree, the same as no argument.
+      case "$path" in
+        . | '') ;;
+        *) scopes+=("$path") ;;
+      esac
+      ;;
+  esac
+done
+
+violations=()
+warnings=()
+
+violate() { violations+=("$*"); }
+warn() { warnings+=("$*"); }
+
+# True when no PATH was given, or when some PATH is the dir, inside it, or a
+# parent of it.
+in_scope() {
+  local dir="$1" s
+  [ "${#scopes[@]}" -eq 0 ] && return 0
+  for s in "${scopes[@]}"; do
+    case "$s/" in
+      "$dir"/*) return 0 ;;
+    esac
+    case "$dir/" in
+      "$s"/*) return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# Newest file under the given dir as "<mtime-epoch> <path>", optionally limited
+# by extra find arguments. Prints nothing when there are no matches.
+newest_file() {
+  local dir="$1"
+  shift
+  { find "$dir" -type f "$@" -printf '%T@ %p\n' 2>/dev/null || true; } | sort -n | tail -n 1
+}
+
+# Prints the mtime, or fails when the file vanished mid-scan (a live run
+# rewrites test-results/); callers skip the check in that case.
+mtime_of() { stat -c %Y "$1" 2>/dev/null; }
+
+check_failure_summary() {
+  in_scope test-results || return 0
+  [ -d test-results ] || return 0
+  [ -n "$(find test-results -type f -print -quit 2>/dev/null || true)" ] || return 0
+
+  local summary_file="test-results/FAILURE-SUMMARY.md"
+  if [ ! -f "$summary_file" ]; then
+    violate "test-results/ has artifacts but $summary_file is missing (run: yarn summarize-failures)"
+    return 0
+  fi
+  local newest
+  newest="$(newest_file test-results ! -name FAILURE-SUMMARY.md)"
+  [ -n "$newest" ] || return 0
+  local newest_path="${newest#* }"
+  local summary_mtime newest_mtime
+  summary_mtime="$(mtime_of "$summary_file")" || return 0
+  newest_mtime="$(mtime_of "$newest_path")" || return 0
+  if [ "$summary_mtime" -lt "$newest_mtime" ]; then
+    violate "$summary_file is stale: older than $newest_path (run: yarn summarize-failures)"
+  fi
+}
+
+check_blob_report() {
+  in_scope blob-report || return 0
+  [ -d blob-report ] || return 0
+
+  local size path
+  while IFS=' ' read -r size path; do
+    [ -n "$path" ] || continue
+    violate "$path is $size bytes, over the $MAX_BLOB_BYTES byte (2 MB) blob-report limit"
+  done < <(find blob-report -type f -size +"${MAX_BLOB_BYTES}"c -printf '%s %p\n' 2>/dev/null | sort -n)
+
+  local oldest
+  oldest="$({ find blob-report -type f -mtime +"$MAX_BLOB_AGE_DAYS" -printf '%T@ %p\n' 2>/dev/null || true; } | sort -n | head -n 1 || true)"
+  if [ -n "$oldest" ]; then
+    local oldest_path="${oldest#* }" count
+    count="$({ find blob-report -type f -mtime +"$MAX_BLOB_AGE_DAYS" 2>/dev/null || true; } | wc -l)"
+    violate "blob-report/ has $count file(s) older than $MAX_BLOB_AGE_DAYS days; oldest: $oldest_path"
+  fi
+}
+
+check_playwright_report() {
+  in_scope playwright-report || return 0
+  [ -f playwright-report/index.html ] || return 0
+  [ -d e2e ] || return 0
+
+  local newest
+  newest="$(newest_file e2e -name '*.spec.ts')"
+  [ -n "$newest" ] || return 0
+  local newest_path="${newest#* }"
+  local report_mtime newest_mtime
+  report_mtime="$(mtime_of playwright-report/index.html)" || return 0
+  newest_mtime="$(mtime_of "$newest_path")" || return 0
+  if [ "$report_mtime" -lt "$newest_mtime" ]; then
+    warn "playwright-report/index.html is older than $newest_path"
+  fi
+}
+
+check_po_index() {
+  in_scope e2e/po || return 0
+  [ -d e2e/po ] || return 0
+
+  local index="e2e/po/INDEX.md"
+  if [ ! -f "$index" ]; then
+    violate "$index is missing (run: yarn po-index)"
+    return 0
+  fi
+  # The pre-commit hook regenerates and stages the index immediately before
+  # this runs, so content drift is impossible in hook mode.
+  [ "$hook" -eq 1 ] && return 0
+
+  # Full mode: run the real generator in a scratch copy (it reads and writes
+  # e2e/po relative to the cwd) and compare, so the working tree is untouched.
+  local tsx="$REPO_ROOT/node_modules/.bin/tsx"
+  if [ ! -x "$tsx" ]; then
+    warn "PO INDEX content check skipped: $tsx not found (run: yarn install)"
+    return 0
+  fi
+  local tmp
+  tmp="$(mktemp -d)"
+  if ! { mkdir -p "$tmp/e2e" && cp -a e2e/po "$tmp/e2e/po"; } 2>/dev/null; then
+    rm -rf "$tmp"
+    warn "PO INDEX content check skipped: could not copy e2e/po (files changed during the scan?)"
+    return 0
+  fi
+  if ! (cd "$tmp" && "$tsx" "$REPO_ROOT/scripts/generate-po-index.ts") >/dev/null 2>&1; then
+    rm -rf "$tmp"
+    warn "PO INDEX content check skipped: generate-po-index.ts could not run"
+    return 0
+  fi
+  if ! cmp -s "$index" "$tmp/e2e/po/INDEX.md"; then
+    violate "$index is out of date with the page objects (run: yarn po-index; do not hand-edit POs around the hooks)"
+  fi
+  rm -rf "$tmp"
+}
+
+check_tracked_evidence() {
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+
+  local f s keep
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    keep=1
+    if [ "${#scopes[@]}" -gt 0 ]; then
+      keep=0
+      for s in "${scopes[@]}"; do
+        case "$f" in
+          "$s" | "$s"/*) keep=1 ;;
+        esac
+      done
+    fi
+    if [ "$keep" -eq 1 ]; then
+      violate "tracked evidence file: $f (evidence-*/ dirs are run artifacts, never committed)"
+    fi
+  done < <(git -c core.quotePath=off ls-files | grep -E '(^|/)evidence-[^/]+/' || true)
+}
+
+check_tracked_evidence
+check_po_index
+if [ "$hook" -eq 0 ]; then
+  check_failure_summary
+  check_blob_report
+  check_playwright_report
+fi
+
+if [ "$summary" -eq 1 ]; then
+  echo "golden-rules: ${#violations[@]} violation(s), ${#warnings[@]} warning(s)"
+else
+  if [ "${#violations[@]}" -gt 0 ]; then
+    printf 'VIOLATION: %s\n' "${violations[@]}"
+  fi
+  if [ "${#warnings[@]}" -gt 0 ]; then
+    printf 'WARNING: %s\n' "${warnings[@]}"
+  fi
+fi
+
+[ "${#violations[@]}" -eq 0 ]

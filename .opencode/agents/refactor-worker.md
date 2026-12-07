@@ -1,7 +1,7 @@
 ---
 description: Capable worker subagent for refactoring specs, running Playwright tests, and debugging failures.
 mode: subagent
-model: opencode/glm-5.3-flash-free
+model: opencode-go/glm-5.3-flash
 permission:
   edit: allow
   bash: allow
