@@ -64,6 +64,11 @@ export class HeaderPo extends ComponentPo {
     return this.self().locator('.cluster-icon');
   }
 
+  /** Dimmed (`disabled`) badge chip inside the header cluster icon; absent when the badge is at full strength */
+  clusterIconDimmedBadge(): Locator {
+    return this.clusterIcon().locator('.cluster-badge-logo.disabled');
+  }
+
   clusterName(): Locator {
     return this.self().locator('.cluster-name');
   }

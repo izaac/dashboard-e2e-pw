@@ -539,6 +539,8 @@ Every new e2e spec and its helpers (payload blueprints, page objects, fixtures) 
 
 Issue QA plans and manual steps live in the ui-qa-plans repo, not here.
 
+Specs assert behaviour only; screenshots for QA plans are captured by the capture flow in the QA repo, not by the spec.
+
 Cluster prerequisites for a spec are created through the Rancher API in beforeAll and removed in afterAll. Do not drive the cluster create form unless the scenario is testing that form.
 
 Do not commit or push without an explicit request. Never put secret values in the repo.

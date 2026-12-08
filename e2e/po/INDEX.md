@@ -33,7 +33,7 @@
 | FleetManagedPo | fleet-managed.po.ts | ComponentPo | — | badge, badgeIcon, banner, bannerLink |
 | FocusRingPo | focus-ring.po.ts | ComponentPo | `.dashboard-root` | super, outlineOf, focusVisibleOf, isFocused, clickWithMouse, mouseDownOn, if, isUnderPointer (+10) |
 | Growl | growl.po.ts | ComponentPo | `.growl-list` | super, items, byText |
-| HeaderPo | header.po.ts | ComponentPo | `[data-testid=` | super, projectNamespaceFilter, selectNamespaceFilterOption, selectWorkspace, workspaceSwitcher, importYamlHeaderAction, clickInertCorner, importYaml (+11) |
+| HeaderPo | header.po.ts | ComponentPo | `[data-testid=` | super, projectNamespaceFilter, selectNamespaceFilterOption, selectWorkspace, workspaceSwitcher, importYamlHeaderAction, clickInertCorner, importYaml (+12) |
 | ImportYamlPo | import-yaml.po.ts | ComponentPo | `[data-testid=` | super, importYamlEditor, successIndicator, importButton, closeButton, cancelButton, importYamlSortableTable |
 | KeyValuePo | key-value.po.ts | ComponentPo | — | addButton, setKeyValueAtIndex |
 | KubectlPo | kubectl.po.ts | ComponentPo | `#horizontal-window-manager` | super, openTerminal, closeTerminal, closeTerminalByTabName, waitForTerminalStatus, if, waitForTerminalToBeVisible, executeCommand (+1) |
