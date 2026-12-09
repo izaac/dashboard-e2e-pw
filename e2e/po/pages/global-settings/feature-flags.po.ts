@@ -54,6 +54,11 @@ export class FeatureFlagsPagePo extends RootClusterPage {
     return this.list().resourceTable().sortableTable().headerContentCells().filter({ hasText: label });
   }
 
+  /** Visible text of every table column header, in display order */
+  async columnHeaderNames(): Promise<string[]> {
+    return this.list().resourceTable().sortableTable().headerNames();
+  }
+
   cardActionButton(label: string): Locator {
     const card = new CardPo(this.page);
 
