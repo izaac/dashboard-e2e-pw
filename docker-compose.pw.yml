@@ -59,6 +59,7 @@ x-pw-env: &pw-env
   # blob-report intermediate files (report.jsonl/resources). Empty for single
   # runs, where the line reporter ignores it.
   PLAYWRIGHT_BLOB_OUTPUT_DIR: ${PLAYWRIGHT_BLOB_OUTPUT_DIR:-}
+  NODE_OPTIONS: ${NODE_OPTIONS:---no-warnings}
   HOST_UID: ${HOST_UID:-0}
   HOST_GID: ${HOST_GID:-0}
   TEST_NO_SCREENSHOTS: ${TEST_NO_SCREENSHOTS:-}
