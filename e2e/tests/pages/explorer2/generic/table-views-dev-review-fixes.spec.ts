@@ -25,6 +25,22 @@ async function dismissWelcomeDialog(page: Page): Promise<void> {
   await welcome.dismissIfVisible();
 }
 
+/** Reads the file a download trigger produces, as text */
+async function downloadText(page: Page, trigger: () => Promise<void>): Promise<string> {
+  const downloadPromise = page.waitForEvent('download');
+
+  await trigger();
+
+  const stream = await (await downloadPromise).createReadStream();
+  let text = '';
+
+  for await (const chunk of stream) {
+    text += chunk.toString();
+  }
+
+  return text;
+}
+
 /** Saves whatever the built-in tab currently holds as a new named view, which then becomes the active tab */
 async function saveAllTabAsNewView(page: Page, views: TableViewsPo, viewName: string): Promise<Locator> {
   await views.allTab().focus();
@@ -397,45 +413,113 @@ test.describe('Table Views dev review fixes (#19392)', { tag: ['@generic', '@adm
     },
   );
 
-  test.fixme(
-    'Export As on selected rows includes the optional columns that are turned on (rancher/dashboard#19858)',
-    async ({ page, rancherApi }) => {
-      const described = `cm-desc-${stamp}`;
+  test('Export As on selected rows includes the optional columns that are turned on (rancher/dashboard#19858)', async ({
+    page,
+    rancherApi,
+  }) => {
+    const described = `cm-desc-${stamp}`;
 
-      await rancherApi.createConfigMap(nsName, described, {
-        metadata: { annotations: { 'field.cattle.io/description': 'with a description' } },
-      });
+    await rancherApi.createConfigMap(nsName, described, {
+      metadata: { annotations: { 'field.cattle.io/description': 'with a description' } },
+    });
 
-      const { configMaps, views } = await openConfigMaps(page);
-      const table = configMaps.list().resourceTable().sortableTable();
+    const { configMaps, views } = await openConfigMaps(page);
+    const table = configMaps.list().resourceTable().sortableTable();
 
-      await views.viewMenuButton().click();
-      await views.viewColumnsItem().click();
-      await views.columnItem('description').click();
-      await page.keyboard.press('Escape');
+    await views.viewMenuButton().click();
+    await views.viewColumnsItem().click();
+    await views.columnItem('description').click();
+    await page.keyboard.press('Escape');
 
-      await views.typeQuery(`namespace:${nsName}`);
-      await views.blurQuery();
-      await table.rowWithName(described).checkbox().check();
+    await views.typeQuery(`namespace:${nsName}`);
+    await views.blurQuery();
+    await table.rowWithName(described).checkbox().check();
 
-      await views.selectionActionsButton().click();
-      await views.selectionExportAction().click();
-      await views.exportFormat('CSV').check();
+    await views.selectionActionsButton().click();
+    await views.selectionExportAction().click();
+    await views.exportFormat('CSV').check();
 
-      const downloadPromise = page.waitForEvent('download');
+    const downloadPromise = page.waitForEvent('download');
 
-      await views.exportDownloadButton().click();
+    await views.exportDownloadButton().click();
 
-      const stream = await (await downloadPromise).createReadStream();
-      let csv = '';
+    const stream = await (await downloadPromise).createReadStream();
+    let csv = '';
 
-      for await (const chunk of stream) {
-        csv += chunk.toString();
-      }
+    for await (const chunk of stream) {
+      csv += chunk.toString();
+    }
 
-      expect(csv.split('\n')[0]).toContain('Description');
-    },
-  );
+    expect(csv.split('\n')[0]).toContain('Description');
+    expect(csv).toContain('with a description');
+  });
+
+  test('Export As on selected rows leaves out a hidden optional column', async ({ page, rancherApi }) => {
+    const described = `cm-hidden-${stamp}`;
+
+    await rancherApi.createConfigMap(nsName, described, {
+      metadata: { annotations: { 'field.cattle.io/description': 'hidden column description' } },
+    });
+
+    const { configMaps, views } = await openConfigMaps(page);
+    const table = configMaps.list().resourceTable().sortableTable();
+    const descriptionHeader = table.self().getByText('Description', { exact: true }).first();
+
+    await views.typeQuery(`namespace:${nsName}`);
+    await views.blurQuery();
+
+    const descriptionColumn = views.columnItem('description');
+
+    await views.viewMenuButton().click();
+    await views.viewColumnsItem().click();
+
+    // The columns configuration persists between tests: turn it on only when it is off
+    if ((await descriptionColumn.getAttribute('aria-checked')) !== 'true') {
+      await descriptionColumn.click();
+    }
+
+    await expect(descriptionColumn).toHaveAttribute('aria-checked', 'true');
+
+    // Hide it again from the same open menu: a column the table does not show must not be in the export
+    await descriptionColumn.click();
+    await expect(descriptionColumn).toHaveAttribute('aria-checked', 'false');
+    await page.keyboard.press('Escape');
+    await expect(descriptionHeader).toBeHidden();
+
+    await table.rowWithName(described).checkbox().check();
+
+    await views.selectionActionsButton().click();
+    await views.selectionExportAction().click();
+    await views.exportFormat('CSV').check();
+
+    const csv = await downloadText(page, () => views.exportDownloadButton().click());
+
+    expect(csv.split('\n')[0]).not.toContain('Description');
+  });
+
+  test('Export As YAML on selected rows still writes the resource YAML', async ({ page, rancherApi }) => {
+    const described = `cm-yaml-${stamp}`;
+
+    await rancherApi.createConfigMap(nsName, described, {
+      metadata: { annotations: { 'field.cattle.io/description': 'yaml export description' } },
+    });
+
+    const { configMaps, views } = await openConfigMaps(page);
+    const table = configMaps.list().resourceTable().sortableTable();
+
+    await views.typeQuery(`namespace:${nsName}`);
+    await views.blurQuery();
+    await table.rowWithName(described).checkbox().check();
+
+    await views.selectionActionsButton().click();
+    await views.selectionExportAction().click();
+    await views.exportFormat('YAML').check();
+
+    const yaml = await downloadText(page, () => views.exportDownloadButton().click());
+
+    expect(yaml).toContain('kind: ConfigMap');
+    expect(yaml).toContain('yaml export description');
+  });
 
   test.fixme(
     'Group By Description shows the description as typed and not as markup (rancher/dashboard#19854)',
