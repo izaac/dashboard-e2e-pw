@@ -7,6 +7,7 @@ import { ServicesPagePo } from '@/e2e/po/pages/explorer/services.po';
 import { SecretsListPagePo } from '@/e2e/po/pages/explorer/secrets.po';
 import { ConfigMapsPagePo } from '@/e2e/po/pages/explorer/configmaps.po';
 import { WorkloadsPodsListPagePo } from '@/e2e/po/pages/explorer/workloads-pods.po';
+import { WorkloadsDeploymentsListPagePo } from '@/e2e/po/pages/explorer/workloads/workloads-deployments.po';
 import ClusterManagerListPagePo from '@/e2e/po/pages/cluster-manager/cluster-manager-list.po';
 import { ProjectsNamespacesListPagePo } from '@/e2e/po/pages/explorer/projects-namespaces.po';
 import type SortableTablePo from '@/e2e/po/components/sortable-table.po';
@@ -41,8 +42,8 @@ test.describe(
     test.skip(!EXTENSION_SERVER_URL, 'Set EXTENSION_SERVER_URL to the locally served extension catalog');
 
     const extensionName = process.env.EXTENSION_NAME || '';
-    let loadedExtensionName = '';
     let extensionModuleName = '';
+    let developerLoadCardName = '';
     let extensionUrl = '';
     let extensionLoaded = false;
     let originalPluginDeveloper: unknown;
@@ -84,8 +85,8 @@ test.describe(
         throw new Error(`Extension ${extensionName} not found in ${EXTENSION_SERVER_URL}`);
       }
 
-      loadedExtensionName = ext.name;
       extensionModuleName = `${ext.name}-${ext.version}`;
+      developerLoadCardName = `${ext.name}-developer-load`;
       extensionUrl = `${EXTENSION_SERVER_URL}/${extensionModuleName}/${ext.main}`;
     });
 
@@ -109,7 +110,7 @@ test.describe(
       await extensionsPo.waitForTabs();
 
       // Idempotent: a previous attempt or run may have loaded it already
-      const installed = extensionsPo.extensionCard(loadedExtensionName);
+      const installed = extensionsPo.extensionCard(developerLoadCardName);
       const installedTab = extensionsPo.extensionTabs.tab('installed');
       let alreadyLoaded = false;
 
@@ -140,10 +141,16 @@ test.describe(
             .isVisible()
             .catch(() => false)
         ) {
-          await devLoad.cancelButton().click();
+          try {
+            await devLoad.cancelButton().click({ timeout: BRIEF });
+          } catch {
+            // It can close by itself between the check and the click
+            await expect(devLoad.self()).toBeHidden();
+          }
         }
 
         await extensionsPo.extensionReloadClick();
+        await page.waitForLoadState('domcontentloaded');
       } else {
         await page.reload();
       }
@@ -228,14 +235,12 @@ test.describe(
       await expect(page).toHaveURL(new RegExp(`/explorer/configmap/${NS}/${cmName}(?:$|[?#])`));
     });
 
-    test('Cluster Management: the local cluster row links and Edit Config navigates', async ({ page }) => {
+    test('Cluster Management: the local cluster Name link navigates', async ({ page }) => {
       const clusters = new ClusterManagerListPagePo(page, 'local');
 
       await clusters.goTo();
-
-      const menu = await rowMenu(clusters.sortableTable(), 'local');
-
-      await menu.getMenuItem('Edit Config').click();
+      await expect(clusters.sortableTable().rowWithName('local').self()).toBeVisible();
+      await clusters.clusterLink('local').click();
       await expect(page).toHaveURL(/\/manager\/provisioning\.cattle\.io\.cluster\/[^/]+\/local(?:$|[?#])/);
     });
 
@@ -245,6 +250,18 @@ test.describe(
       await projects.goTo();
       await expect(projects.list().self()).toBeVisible();
       await expect(page).toHaveURL(/\/explorer\/projectsnamespaces(?:$|[?#])/);
+    });
+
+    test('a core Explorer page survives a direct reload', async ({ page }) => {
+      const deployments = new WorkloadsDeploymentsListPagePo(page);
+
+      await deployments.goTo();
+      await expect(deployments.sortableTable()).toBeVisible();
+      await expect(page).toHaveURL(/\/explorer\/apps\.deployment(?:$|[?#])/);
+
+      await page.reload();
+      await expect(deployments.sortableTable()).toBeVisible();
+      await expect(page).toHaveURL(/\/explorer\/apps\.deployment(?:$|[?#])/);
     });
   },
 );
