@@ -29,12 +29,26 @@ async function saveAllTabAsNewView(page: Page, views: TableViewsPo, viewName: st
   await views.menuSaveAsNew().click();
   await expect(views.renameInput()).toBeVisible();
   await views.renameInput().fill(viewName);
+
+  // The rename is persisted asynchronously: wait for the write that carries it before a reload can read the old name
+  const saved = page.waitForResponse((response) => {
+    const request = response.request();
+
+    return (
+      response.url().includes('/v1/userpreferences/') &&
+      ['PUT', 'PATCH'].includes(request.method()) &&
+      (request.postData() || '').includes(viewName)
+    );
+  });
+
   await views.renameInput().press('Enter');
+  expect((await saved).ok()).toBeTruthy();
   await expect(views.renameInput()).toBeHidden();
 
-  const viewTab = views.tabs().filter({ hasNotText: 'All' }).last();
+  const viewTab = views.activeTab();
 
   await expect(viewTab).toHaveAttribute('aria-selected', 'true');
+  await expect(viewTab).toContainText(viewName);
 
   return viewTab;
 }
@@ -131,7 +145,8 @@ test.describe('Table Views Lifecycle and State Management', { tag: ['@generic', 
     // Save a custom view that carries the very filter that is typed later on
     await views.searchInput().focus();
     await views.searchInput().fill(filterQuery);
-    await saveAllTabAsNewView(page, views, savedViewName);
+    const savedView = await saveAllTabAsNewView(page, views, savedViewName);
+    const savedViewId = await viewIdOf(savedView);
 
     // Come back to the list afresh: no tab has been picked yet
     await podsList.goTo();
@@ -142,8 +157,8 @@ test.describe('Table Views Lifecycle and State Management', { tag: ['@generic', 
     await expect(views.allTab()).toHaveAttribute('aria-selected', 'true');
     await expect(views.unsavedDot()).toHaveCount(0);
 
-    // Locate the saved custom tab
-    const savedTab = views.tabs().filter({ hasNotText: 'All' }).first();
+    // Locate the saved custom tab by id, not by name: its name is not what this test checks
+    const savedTab = views.tab(savedViewId);
 
     await expect(savedTab).toBeVisible();
     await expect(savedTab).toHaveAttribute('aria-selected', 'false');
