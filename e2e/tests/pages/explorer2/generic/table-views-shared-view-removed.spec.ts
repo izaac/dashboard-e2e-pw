@@ -2,13 +2,14 @@ import { errors, type Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import { WorkloadsPodsListPagePo } from '@/e2e/po/pages/explorer/workloads-pods.po';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
+import { BRIEF, EXTENDED } from '@/support/timeouts';
 
 /** The Prime welcome dialog mounts a moment after the list renders, and only on Prime builds */
 async function dismissWelcomeDialog(page: Page): Promise<void> {
   const welcome = new WelcomeDialogPo(page);
 
   try {
-    await welcome.self().waitFor({ state: 'visible', timeout: 5000 });
+    await welcome.self().waitFor({ state: 'visible', timeout: BRIEF });
   } catch (e) {
     if (!(e instanceof errors.TimeoutError)) {
       throw e;
@@ -104,7 +105,7 @@ test.describe('Table views: a shared view removed while open (#19861)', { tag: [
 
     expect(allCount).toBeTruthy();
 
-    await expect(views.tab(viewId)).toBeVisible({ timeout: 15000 });
+    await expect(views.tab(viewId)).toBeVisible({ timeout: EXTENDED });
     await views.tab(viewId).click();
 
     await expect(views.searchInput()).toHaveText(`name:${podName}`);
@@ -171,7 +172,7 @@ test.describe('Table views: a shared view removed while open (#19861)', { tag: [
 
       const views = pods.tableViews();
 
-      await expect(views.tab(viewId2)).toBeVisible({ timeout: 15000 });
+      await expect(views.tab(viewId2)).toBeVisible({ timeout: EXTENDED });
       await views.tab(viewId2).click();
       await expect(views.searchInput()).toHaveText(`name:${podName}`);
 
@@ -185,7 +186,7 @@ test.describe('Table views: a shared view removed while open (#19861)', { tag: [
         spec: specView,
       });
 
-      await expect(views.tab(viewId2)).toBeVisible({ timeout: 15000 });
+      await expect(views.tab(viewId2)).toBeVisible({ timeout: EXTENDED });
       await expect(views.allTab()).toHaveAttribute('aria-selected', 'true');
       await expect(views.searchInput()).toHaveText('');
       await expect(views.unsavedDot()).toHaveCount(0);
@@ -224,7 +225,7 @@ test.describe('Table views: a shared view removed while open (#19861)', { tag: [
       const views = pods.tableViews();
       const table = pods.sortableTable();
 
-      await expect(views.tab(exportViewId)).toBeVisible({ timeout: 15000 });
+      await expect(views.tab(exportViewId)).toBeVisible({ timeout: EXTENDED });
       await views.tab(exportViewId).click();
       await table.checkLoadingIndicatorNotVisible();
       await expect(table.rowWithName(podName).self()).toBeVisible();
