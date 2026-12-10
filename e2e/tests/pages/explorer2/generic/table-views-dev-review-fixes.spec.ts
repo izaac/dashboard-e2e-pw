@@ -48,12 +48,26 @@ async function saveAllTabAsNewView(page: Page, views: TableViewsPo, viewName: st
   await views.menuSaveAsNew().click();
   await expect(views.renameInput()).toBeVisible();
   await views.renameInput().fill(viewName);
+
+  // The rename is persisted asynchronously: wait for the write that carries it before a reload can read the old name
+  const saved = page.waitForResponse((response) => {
+    const request = response.request();
+
+    return (
+      response.url().includes('/v1/userpreferences/') &&
+      ['PUT', 'PATCH'].includes(request.method()) &&
+      (request.postData() || '').includes(viewName)
+    );
+  });
+
   await views.renameInput().press('Enter');
+  expect((await saved).ok()).toBeTruthy();
   await expect(views.renameInput()).toBeHidden();
 
-  const viewTab = views.tabs().filter({ hasNotText: 'All' }).last();
+  const viewTab = views.activeTab();
 
   await expect(viewTab).toHaveAttribute('aria-selected', 'true');
+  await expect(viewTab).toContainText(viewName);
 
   return viewTab;
 }
