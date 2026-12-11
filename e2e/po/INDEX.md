@@ -336,7 +336,6 @@
 
 | Class | File | Extends | Selector | Methods |
 |-------|------|---------|----------|---------|
-| DeveloperLoadDialogPo | developer-load.po.ts | ComponentPo | `.plugin-install-dialog` | super, urlInput, nameInput, persistCheckbox, loadButton, cancelButton, fillAndLoad, if |
 | KubewardenExtensionPo | kubewarden.po.ts | PagePo | — | super, dashboardTitle, installButton |
 
 ## pages/fleet/
@@ -390,6 +389,7 @@
 | GenericDialog | genericDialog.po.ts | ComponentPo | — | super, labeledSelect, clickActionButton |
 | GenericPrompt | genericPrompt.po.ts | ComponentPo | — | super, getTitle, getBody, labeledSelect, checkbox, clickActionButton |
 | PromptRemove | promptRemove.po.ts | ComponentPo | `[data-testid=` | super, confirmField, confirm, remove, cancelButton, confirmButton, confirmName, copyControls (+2) |
+| SloDialogPo | slo-dialog.po.ts | ComponentPo | `.modal-container` | super, onlyRancherButton |
 | WelcomeDialogPo | welcome-dialog.po.ts | ComponentPo | `.rc-modal-overlay` | super, dialogRoot, title, subtitle, cardsContainer, whatsNewCard, whatsNewVersion, releaseNotesLink (+10) |
 
 ## side-bars/
@@ -399,4 +399,4 @@
 | BurgerMenuPo | burger-side-menu.po.ts | ComponentPo | `[data-testid=` | super, toggle, isOpen, open, if, close, burgerMenuNavToMenuByLabel, burgerMenuNavToClusterByLabel (+36) |
 | ProductNavPo | product-side-nav.po.ts | ComponentPo | `.side-nav` | super, groups, groupByName, closedGroups, selectedGroup, collapsedGroups, selectedTypeLink, accordionItems (+17) |
 | SlideInPo | slide-in.po.ts | ComponentPo | `[data-testid=` | super, waitforContent, closeButton |
-| UserMenuPo | user-menu.po.ts | ComponentPo | `[data-testid=` | super, userMenuContainer, open, isOpen, ensureOpen, if, isClosed, getMenuItems (+2) |
+| UserMenuPo | user-menu.po.ts | ComponentPo | `[data-testid=` | super, userMenuContainer, open, isOpen, ensureOpen, if, isClosed, getMenuItems (+3) |
