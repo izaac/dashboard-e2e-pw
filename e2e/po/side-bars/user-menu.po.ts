@@ -52,4 +52,8 @@ export default class UserMenuPo extends ComponentPo {
 
     await item.click();
   }
+
+  async logOut(): Promise<void> {
+    await this.clickMenuItem('Log Out');
+  }
 }
