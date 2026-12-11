@@ -330,6 +330,32 @@ export class RancherApi {
     return { status: resp.status(), body: await resp.json().catch(() => ({})) };
   }
 
+  /**
+   * JSON merge-patch a resource. Needed for status subresources, which the steve `v1` API cannot write:
+   * use the cluster proxy prefix (for example `k8s/clusters/local/apis/management.cattle.io/v3`) and a
+   * resourceId ending in `/status`.
+   */
+  async patchRancherResource(
+    prefix: string,
+    resourceType: string,
+    resourceId: string,
+    body: any,
+    failOnStatusCode = true,
+  ) {
+    const resp = await this.fetchWithReauth(() =>
+      this.request.patch(`${this.apiUrl}/${prefix}/${resourceType}/${resourceId}`, {
+        ...this.opts({ data: JSON.stringify(body) }),
+        headers: { ...this.headers(), 'Content-Type': 'application/merge-patch+json' },
+      }),
+    );
+
+    if (failOnStatusCode) {
+      expect(resp.status()).toBe(200);
+    }
+
+    return { status: resp.status(), body: await resp.json().catch(() => ({})) };
+  }
+
   async deleteRancherResource(prefix: string, resourceType: string, resourceId: string, failOnStatusCode = true) {
     const resp = await this.fetchWithReauth(() =>
       this.request.delete(`${this.apiUrl}/${prefix}/${resourceType}/${resourceId}`, { ...this.opts() }),
