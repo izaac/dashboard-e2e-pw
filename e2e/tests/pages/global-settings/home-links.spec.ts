@@ -208,6 +208,16 @@ test.describe('Home Links', () => {
     await expect(link).not.toHaveAttribute('href', customLinkUrl);
     await expect(link).toHaveAttribute('href', /#$/);
 
+    const dialogs: string[] = [];
+
+    page.on('dialog', async (dialog) => {
+      dialogs.push(dialog.message());
+      await dialog.dismiss();
+    });
+
+    await link.click();
+    expect(dialogs).toEqual([]);
+
     // Remove custom link
     await burgerMenu.toggle();
     await burgerMenu.burgerMenuNavToMenuByLabel('Global Settings');
@@ -229,6 +239,42 @@ test.describe('Home Links', () => {
     await page.waitForLoadState('domcontentloaded');
     await expect(homeLinksPage.supportLinks().filter({ hasText: customLinkName })).not.toBeAttached();
   });
+
+  test(
+    'shows a javascript: custom link stored through the API as /# (#20093)',
+    { tag: ['@globalSettings', '@adminUser'] },
+    async ({ page, rancherApi }) => {
+      const customLinkName = `${runPrefix}-custom-link3`;
+      const customLinkUrl = `javascript:alert('${runPrefix}')`;
+      const current = await rancherApi.getRancherResource('v1', 'management.cattle.io.settings', 'ui-custom-links');
+      const linksValue = JSON.parse(current.body.value || '{"version":"v1","defaults":[],"custom":[]}');
+
+      linksValue.custom = [{ label: customLinkName, value: customLinkUrl }];
+      current.body.value = JSON.stringify(linksValue);
+      await rancherApi.setRancherResource('v1', 'management.cattle.io.settings', 'ui-custom-links', current.body);
+
+      await homeLinksPage.goTo();
+      await homeLinksPage.waitForPage();
+      await expect(homeLinksPage.urlInput().self()).toHaveValue('/#');
+
+      await page.goto('./home', { waitUntil: 'load' });
+
+      const link = homeLinksPage.supportLinks().filter({ hasText: customLinkName });
+
+      await expect(link).toHaveAttribute('href', /#$/);
+      await expect(link).not.toHaveAttribute('href', /^javascript:/i);
+
+      const dialogs: string[] = [];
+
+      page.on('dialog', async (dialog) => {
+        dialogs.push(dialog.message());
+        await dialog.dismiss();
+      });
+
+      await link.click();
+      expect(dialogs).toEqual([]);
+    },
+  );
 });
 
 test.describe('Home Links - Standard User', { tag: ['@globalSettings', '@standardUser'] }, () => {

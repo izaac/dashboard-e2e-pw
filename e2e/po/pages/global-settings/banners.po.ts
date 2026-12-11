@@ -201,6 +201,29 @@ export class BannersPagePo extends RootClusterPage {
     return this.footerBanner().locator('.banner');
   }
 
+  /** Anchors rendered inside the sanitized header banner HTML */
+  headerBannerLinks(): Locator {
+    return this.headerBannerContent().locator('a');
+  }
+
+  headerBannerScripts(): Locator {
+    return this.headerBannerContent().locator('script');
+  }
+
+  headerBannerImages(): Locator {
+    return this.headerBannerContent().locator('img');
+  }
+
+  /** Any element in the header banner carrying an inline `onerror` handler */
+  headerBannerOnerrorElements(): Locator {
+    return this.headerBannerContent().locator('[onerror]');
+  }
+
+  /** Any anchor in the header banner whose href uses the javascript: scheme */
+  headerBannerJavascriptLinks(): Locator {
+    return this.headerBannerContent().locator('a[href^="javascript:" i]');
+  }
+
   consentBanner(): Locator {
     return this.page.locator('#banner-consent');
   }
