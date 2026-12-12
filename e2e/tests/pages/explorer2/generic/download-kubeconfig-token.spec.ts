@@ -6,14 +6,10 @@ import { test, expect } from '@/support/fixtures';
 import { HeaderPo } from '@/e2e/po/components/header.po';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
 
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-19289-download-kubeconfig-single-token-evidence';
 const DOWNLOAD_DIR = '/tmp/opencode';
 const DOWNLOADED_KUBECONFIG = path.join(DOWNLOAD_DIR, 'downloaded-kubeconfig.yaml');
 const KUBECONFIG_ENDPOINT = '/v1/ext.cattle.io.kubeconfigs';
 
-fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 fs.mkdirSync(DOWNLOAD_DIR, { recursive: true });
 
 /** Open the local cluster explorer and clear the Prime welcome dialog that can overlay the header */
@@ -87,8 +83,6 @@ test.describe('Download Kubeconfig Generates Single Token (#19289)', { tag: ['@g
     createdTokenIds.push(...newIds);
 
     expect(tokensAfter.body.data.length - baselineTokenIds.length).toBe(1);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-single-token-generation.png') });
   });
 
   test('Downloaded kubeconfig contains no default rancher cluster or user', async ({ page }) => {
@@ -118,21 +112,6 @@ test.describe('Download Kubeconfig Generates Single Token (#19289)', { tag: ['@g
     expect(parsed.contexts.map((c) => c.context.cluster)).not.toContain('rancher');
     expect(parsed.users).toHaveLength(1);
     expect(yaml).toContain('/k8s/clusters/local');
-
-    // Render the YAML content in the page so the evidence screenshot shows what was downloaded
-    await page.evaluate((content) => {
-      const pre = document.createElement('pre');
-
-      pre.id = 'qa-kubeconfig-evidence';
-      pre.style.cssText =
-        'position:fixed;inset:40px;z-index:99999;background:#fff;color:#000;padding:16px;overflow:auto;font-size:12px;';
-      pre.textContent = content
-        .replace(/(token:\s*).+/g, '$1<redacted>')
-        .replace(/(certificate-authority-data:\s*).+/g, '$1<redacted>');
-      document.body.appendChild(pre);
-    }, yaml);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-02-downloaded-kubeconfig-yaml-content.png') });
   });
 
   test('Copy Kubeconfig sends the same includeDefaultEntry false payload', async ({ page, context }) => {
@@ -151,7 +130,5 @@ test.describe('Download Kubeconfig Generates Single Token (#19289)', { tag: ['@g
 
     expect(response.status()).toBe(201);
     expect(response.request().postDataJSON()?.spec?.includeDefaultEntry).toBe(false);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-03-copy-kubeconfig-payload.png') });
   });
 });

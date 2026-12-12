@@ -1,14 +1,8 @@
-import fs from 'fs';
-import path from 'path';
 import { errors, type Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import { WorkloadsPodsListPagePo } from '@/e2e/po/pages/explorer/workloads-pods.po';
 import { HeaderPo } from '@/e2e/po/components/header.po';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-19551-table-view-shortcuts-browser-conflict-evidence';
 
 type RecordedKeyDown = { key: string; defaultPrevented: boolean } | null;
 
@@ -53,10 +47,6 @@ async function dismissWelcomeDialog(page: Page): Promise<void> {
 }
 
 test.describe('Table View Shortcuts Conflict With Browser (#19551)', { tag: ['@generic', '@adminUser'] }, () => {
-  test.beforeAll(() => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  });
-
   let originalTableViews: string | undefined;
 
   test.beforeEach(async ({ login, page, rancherApi }) => {
@@ -103,8 +93,6 @@ test.describe('Table View Shortcuts Conflict With Browser (#19551)', { tag: ['@g
 
     // Ctrl+D must not have duplicated the view either: only the table's own tab exists
     await expect(page.getByTestId('table-views-tabs').getByRole('tab')).toHaveCount(1);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-focus-outside-table-browser-save.png') });
   });
 
   test('focus inside the table claims Ctrl+Shift+S and saves the view as new', async ({ page }) => {
@@ -130,8 +118,6 @@ test.describe('Table View Shortcuts Conflict With Browser (#19551)', { tag: ['@g
     await expect(renameInput).toBeVisible();
     // The table's own tab stays; the new view's tab is the name field until it is committed
     await expect(page.getByTestId('table-views-tabs').getByRole('tab')).toHaveCount(1);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-03-focus-inside-table-save-view-modal.png') });
 
     await page.keyboard.press('Escape');
   });

@@ -1,12 +1,7 @@
-import path from 'path';
 import { type Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import { ProjectsNamespacesListPagePo } from '@/e2e/po/pages/explorer/projects-namespaces.po';
 import PromptRemove from '@/e2e/po/prompts/promptRemove.po';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-14451-delete-dialog-single-click-select-evidence';
 
 /** Open the Delete confirmation dialog for the given namespace from the Projects/Namespaces list */
 async function openDeleteDialog(page: Page, namespace: string): Promise<PromptRemove> {
@@ -66,15 +61,11 @@ test.describe('Delete Confirmation Dialog Single-Click Select (#14451)', { tag: 
 
     expect(selectedText).toBe(testNamespace);
 
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-hyphenated-name-single-click-selected.png') });
-
     await expect(confirmButton).toBeDisabled();
 
     await promptRemove.confirm(testNamespace);
 
     await expect(confirmButton).toBeEnabled();
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-02-pasted-name-enables-delete-button.png') });
 
     await promptRemove.cancelButton().click();
     await expect(promptRemove.self()).toBeHidden();
@@ -84,8 +75,6 @@ test.describe('Delete Confirmation Dialog Single-Click Select (#14451)', { tag: 
     const promptRemove = await openDeleteDialog(page, testNamespace);
 
     await expect(promptRemove.copyControls()).toHaveCount(0);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-05-no-redundant-copy-button-box.png') });
 
     await promptRemove.cancelButton().click();
     await expect(promptRemove.self()).toBeHidden();

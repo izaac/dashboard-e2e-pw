@@ -1,7 +1,5 @@
 import { test, expect } from '@/support/fixtures';
 import type { RancherApi } from '@/support/fixtures/rancher-api';
-import path from 'path';
-import fs from 'fs';
 import ChartRepositoriesPagePo from '@/e2e/po/pages/chart-repositories.po';
 import ChartRepositoriesCreateEditPo from '@/e2e/po/edit/chart-repositories.po';
 import { ChartPage } from '@/e2e/po/pages/explorer/charts/chart.po';
@@ -24,12 +22,6 @@ const SCAN_LABELS = { 'qa-issue': '16735' };
 const SCAN_ANNOTATIONS = { 'qa-note': 'ui-created one-time scan, defaults' };
 const SCAN_POLL_RETRIES = 120;
 const SCAN_POLL_INTERVAL = 5_000;
-
-const EVIDENCE_DIR = path.join(__dirname, 'evidence-16735');
-
-if (!fs.existsSync(EVIDENCE_DIR)) {
-  fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-}
 
 async function deleteResource(
   api: RancherApi,
@@ -118,12 +110,6 @@ test.describe('Compliance scan detail header layout (#16735)', { tag: ['@adminUs
 
       await reposPage.waitForPage();
       await expect(reposPage.list().state(REPO_NAME)).toContainText('Active', { timeout: LONG });
-
-      await reposPage
-        .list()
-        .rowWithName(REPO_NAME)
-        .self()
-        .screenshot({ path: path.join(EVIDENCE_DIR, 'repo-active.png') });
     } finally {
       await deleteResource(rancherApi, 'v1', 'catalog.cattle.io.clusterrepos', REPO_NAME, 'created repo');
       await deleteResource(rancherApi, 'v1', 'catalog.cattle.io.clusterrepos', LEFTOVER_REPO_NAME, 'leftover repo');
@@ -201,10 +187,6 @@ test.describe('Compliance scan detail header layout (#16735)', { tag: ['@adminUs
 
       await scanPage.goTo();
       await expect(scanPage.rowState(createdScanName)).toContainText(/Pass|Fail/i, { timeout: LONG });
-      await scanPage
-        .row(createdScanName)
-        .self()
-        .screenshot({ path: path.join(EVIDENCE_DIR, 'scan-completed-row.png') });
 
       const detailPage = new PagePo(page, `/c/local/compliance/compliance.cattle.io.clusterscan/${createdScanName}`);
       const detail = new ResourceDetailPo(page);
@@ -225,12 +207,6 @@ test.describe('Compliance scan detail header layout (#16735)', { tag: ['@adminUs
       expect(rowBox).not.toBeNull();
       expect(firstColumnBox).not.toBeNull();
       expect(firstColumnBox!.x - rowBox!.x).toBeLessThanOrEqual(1);
-
-      await page.screenshot({
-        path: path.join(EVIDENCE_DIR, 'scan-detail-header.png'),
-        clip: { x: 0, y: 0, width: 1680, height: 420 },
-      });
-      await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scan-detail-full.png'), fullPage: true });
     } finally {
       if (scanName) {
         await deleteResource(rancherApi, 'v1', SCAN_TYPE, scanName, `scan ${scanName}`);

@@ -8,12 +8,9 @@ import {
   type SavedPrefs,
 } from '@/e2e/tests/pages/explorer2/workloads/pagination.utils';
 
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR || '/home/izaac/Documents/ui-qa-plans/plans/qa-16429-export-resource-data-csv-evidence';
 const TMP_DIR = '/tmp/opencode';
 const TAB_CSV = path.join(TMP_DIR, 'downloaded-tab-configmap.csv');
 const SELECTION_CSV = path.join(TMP_DIR, 'downloaded-selection-configmap.csv');
-const FINDINGS_TXT = path.join(TMP_DIR, 'qa-16429-formula-findings.txt');
 
 /** ConfigMaps seeded by this spec. The tab export must return exactly these four. */
 const CONFIG_MAPS = {
@@ -75,22 +72,11 @@ function countCsvRecords(text: string): number {
   return parseCsvRecords(text).length;
 }
 
-/** Render raw file text into a standalone page so it can be captured as evidence. */
-async function renderTextToPage(page: import('@playwright/test').Page, text: string, heading: string) {
-  const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-  await page.setContent(
-    `<html><body style="font-family:monospace;font-size:13px;margin:16px;background:#fff">` +
-      `<h3>${heading}</h3><pre style="white-space:pre-wrap">${escaped}</pre></body></html>`,
-  );
-}
-
 test.describe.serial('ConfigMap CSV export (#16429)', { tag: ['@explorer2', '@adminUser'] }, () => {
   let testNamespace: string;
   let savedPrefs: SavedPrefs;
 
   test.beforeAll(async ({ rancherApi }) => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
     fs.mkdirSync(TMP_DIR, { recursive: true });
 
     testNamespace = rancherApi.createE2EResourceName('qa-16429-csv');
@@ -176,12 +162,6 @@ test.describe.serial('ConfigMap CSV export (#16429)', { tag: ['@explorer2', '@ad
       await expect(modal).toBeVisible();
       await expect(modal.getByRole('radio', { name: 'CSV' })).toBeChecked();
 
-      // Capture while the modal is still open with CSV selected and Download visible
-      await page.screenshot({
-        path: path.join(EVIDENCE_DIR, 'scenario-01-tab-export-csv-download.png'),
-        fullPage: false,
-      });
-
       const downloadPromise = page.waitForEvent('download');
 
       await page.getByTestId('table-views-export-download').click();
@@ -231,12 +211,6 @@ test.describe.serial('ConfigMap CSV export (#16429)', { tag: ['@explorer2', '@ad
       console.warn(`[step 3] quoted row (first line segment): ${quotedRow.slice(0, 300)}`);
       console.warn(`[step 3] contains quoted comma cell: ${csvText.includes('"hello, world"')}`);
       console.warn(`[step 3] contains doubled-quote cell: ${csvText.includes('""hello""')}`);
-
-      await renderTextToPage(page, csvText, 'configmap.csv (step 3: escaping)');
-      await page.screenshot({
-        path: path.join(EVIDENCE_DIR, 'scenario-03-escaped-csv-content-view.png'),
-        fullPage: true,
-      });
     });
 
     await test.step('4: formula injection characters in the tab CSV', async () => {
@@ -253,16 +227,8 @@ test.describe.serial('ConfigMap CSV export (#16429)', { tag: ['@explorer2', '@ad
         ...formulaLines,
       ].join('\n');
 
-      fs.writeFileSync(FINDINGS_TXT, `${report}\n`);
       expect(formulaLines.length, 'formula fixture rows present in the tab CSV').toBeGreaterThan(0);
-      expect(fs.existsSync(FINDINGS_TXT), 'formula findings report written').toBe(true);
       console.warn(report);
-
-      await renderTextToPage(page, report, 'configmap.csv (step 4: formula injection)');
-      await page.screenshot({
-        path: path.join(EVIDENCE_DIR, 'scenario-04-formula-injection-csv-content.png'),
-        fullPage: true,
-      });
     });
   });
 
@@ -291,12 +257,6 @@ test.describe.serial('ConfigMap CSV export (#16429)', { tag: ['@explorer2', '@ad
     await expect(modal).toBeVisible();
     await modal.getByRole('radio', { name: 'CSV' }).check();
     await expect(modal.getByRole('radio', { name: 'CSV' })).toBeChecked();
-
-    // Capture while the modal is still open with CSV selected and Download visible
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-02-selection-export-csv-download.png'),
-      fullPage: false,
-    });
 
     const downloadPromise = page.waitForEvent('download');
 

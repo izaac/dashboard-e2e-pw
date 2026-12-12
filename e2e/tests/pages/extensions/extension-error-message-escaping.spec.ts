@@ -1,14 +1,8 @@
-import fs from 'fs';
-import path from 'path';
 import type { Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import ExtensionsPagePo from '@/e2e/po/pages/extensions.po';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
 import { LONG, STANDARD } from '@/support/timeouts';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-19590-extension-error-message-html-escape-evidence';
 
 // i18n key whose en-us text contains an apostrophe: "...so we won't load the external version"
 const ERROR_KEY = 'plugins.error.developerPkg';
@@ -68,12 +62,8 @@ async function removePlugin(page: Page, name: string): Promise<void> {
 test.describe('Extensions Error Message Escaping (#19590)', { tag: ['@generic', '@adminUser'] }, () => {
   let extensions: ExtensionsPagePo;
 
-  test.beforeAll(() => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  });
-
   test.beforeEach(async ({ login, page }) => {
-    // Wide viewport so the slide-out detail drawer and its banner text are not wrapped or truncated in evidence
+    // Wide viewport so the slide-out detail drawer and its banner text are not wrapped or truncated
     await page.setViewportSize({ width: 1440, height: 900 });
     await login();
 
@@ -96,7 +86,7 @@ test.describe('Extensions Error Message Escaping (#19590)', { tag: ['@generic', 
 
   const pluginCard = () => extensions.extensionCards().filter({ hasText: PLUGIN_NAME }).first();
 
-  test('extension detail panel banner shows clean punctuation without raw HTML entities', async ({ page }) => {
+  test('extension detail panel banner shows clean punctuation without raw HTML entities', async () => {
     // The panel snapshots the plugin when opened, so the error must be injected before clicking the card (beforeEach)
     await pluginCard().click();
 
@@ -110,30 +100,9 @@ test.describe('Extensions Error Message Escaping (#19590)', { tag: ['@generic', 
     await expect(banner).toContainText(ERROR_TEXT);
     await expect(banner).not.toContainText(ESCAPED_APOSTROPHE);
     await expect(banner).not.toContainText('won&#39;t');
-
-    // Wait for the slide-in drawer transition to finish so the banner is fully on-screen
-    await expect(details).toBeVisible();
-    await page.waitForFunction(() => {
-      const el = document.querySelector('#slide-in-content-element') as HTMLElement | null;
-
-      if (!el) {
-        return false;
-      }
-
-      const rect = el.getBoundingClientRect();
-
-      return (
-        rect.right <= window.innerWidth && rect.left < window.innerWidth && !el.classList.contains('slide-enter-active')
-      );
-    });
-
-    await banner.scrollIntoViewIfNeeded();
-    await details.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-01-extension-detail-banner-clean-punctuation.png'),
-    });
   });
 
-  test('extension card status tooltip shows clean punctuation without raw HTML entities', async ({ page }) => {
+  test('extension card status tooltip shows clean punctuation without raw HTML entities', async () => {
     const statusIcon = pluginCard()
       .getByTestId(/^item-card-header-status-/)
       .first();
@@ -147,9 +116,5 @@ test.describe('Extensions Error Message Escaping (#19590)', { tag: ['@generic', 
     await expect(tooltip).toContainText(TOOLTIP_TEXT);
     await expect(tooltip).not.toContainText(ESCAPED_APOSTROPHE);
     await expect(tooltip).not.toContainText('won&#39;t');
-
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-02-extension-card-tooltip-clean-punctuation.png'),
-    });
   });
 });

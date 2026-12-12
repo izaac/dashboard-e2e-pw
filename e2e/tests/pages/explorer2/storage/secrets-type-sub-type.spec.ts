@@ -1,4 +1,3 @@
-import fs from 'fs';
 import { test, expect } from '@/support/fixtures';
 import { SecretsListPagePo } from '@/e2e/po/pages/explorer/secrets.po';
 import ResourceDetailMetadataPo from '@/e2e/po/detail/resource-detail-metadata.po';
@@ -7,13 +6,6 @@ import {
   restoreTablePreferences,
   type SavedPrefs,
 } from '@/e2e/tests/pages/explorer2/workloads/pagination.utils';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR || '/home/izaac/Documents/ui-qa-plans/plans/qa-16720-secret-type-header-summary-evidence';
-
-if (!fs.existsSync(EVIDENCE_DIR)) {
-  fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-}
 
 const SECRETS = {
   opaque: 'qa-opaque-secret',
@@ -91,8 +83,6 @@ test.describe('Secrets type and sub-type', { tag: ['@explorer2', '@adminUser'] }
 
     expect(headerNames).toContain('Type');
     expect(headerNames).not.toContain('Kind');
-
-    await page.screenshot({ path: `${EVIDENCE_DIR}/scenario-01-secrets-list-type-header.png`, fullPage: true });
   });
 
   test('opaque secret detail summary shows Opaque', async ({ page }) => {
@@ -102,8 +92,6 @@ test.describe('Secrets type and sub-type', { tag: ['@explorer2', '@adminUser'] }
 
     await expect(metadata.self()).toContainText('Opaque');
     await expect(metadata.self()).not.toContainText('Kind: Secret');
-
-    await page.screenshot({ path: `${EVIDENCE_DIR}/scenario-02-opaque-secret-detail-type.png`, fullPage: true });
   });
 
   test('docker registry secret detail summary shows kubernetes.io/dockerconfigjson', async ({ page }) => {
@@ -113,8 +101,6 @@ test.describe('Secrets type and sub-type', { tag: ['@explorer2', '@adminUser'] }
 
     await expect(metadata.self()).toContainText('kubernetes.io/dockerconfigjson');
     await expect(metadata.self()).not.toContainText('Kind: Secret');
-
-    await page.screenshot({ path: `${EVIDENCE_DIR}/scenario-03-registry-secret-detail-type.png`, fullPage: true });
   });
 
   test('TLS secret detail summary shows kubernetes.io/tls', async ({ page }) => {
@@ -124,8 +110,6 @@ test.describe('Secrets type and sub-type', { tag: ['@explorer2', '@adminUser'] }
 
     await expect(metadata.self()).toContainText('kubernetes.io/tls');
     await expect(metadata.self()).not.toContainText('Kind: Secret');
-
-    await page.screenshot({ path: `${EVIDENCE_DIR}/scenario-04-tls-secret-detail-type.png`, fullPage: true });
   });
 
   test('basic-auth secret detail summary shows kubernetes.io/basic-auth', async ({ page }) => {
@@ -135,8 +119,6 @@ test.describe('Secrets type and sub-type', { tag: ['@explorer2', '@adminUser'] }
 
     await expect(metadata.self()).toContainText('kubernetes.io/basic-auth');
     await expect(metadata.self()).not.toContainText('Kind: Secret');
-
-    await page.screenshot({ path: `${EVIDENCE_DIR}/scenario-05-basic-auth-secret-detail-type.png`, fullPage: true });
   });
 
   test('sorting on the Type column toggles the sort direction icon', async ({ page }) => {
@@ -162,7 +144,5 @@ test.describe('Secrets type and sub-type', { tag: ['@explorer2', '@adminUser'] }
     await expect(table.sortIcon(typeColIndex, 'up')).toBeVisible();
 
     await expect(table.sortIcon(typeColIndex, 'down')).toBeHidden();
-
-    await page.screenshot({ path: `${EVIDENCE_DIR}/scenario-06-secrets-list-type-sorting.png`, fullPage: true });
   });
 });

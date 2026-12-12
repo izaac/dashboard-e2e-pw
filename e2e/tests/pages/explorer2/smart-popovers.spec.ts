@@ -1,7 +1,5 @@
 import { test, expect } from '@/support/fixtures';
 import type { Page, Locator } from '@playwright/test';
-import path from 'path';
-import fs from 'fs';
 import PagePo from '@/e2e/po/pages/page.po';
 import { WorkLoadsJobDetailsPagePo } from '@/e2e/po/pages/explorer/workloads-jobs.po';
 import TabbedPo from '@/e2e/po/components/tabbed.po';
@@ -13,21 +11,6 @@ const JOB = 'qa-16487-job';
 const REPLICA_SET = 'qa-16487-healthy-6c786bdf84';
 
 const podDetailPattern = new RegExp(`/v1/pods/${NAMESPACE}/.+`);
-
-// Compute path to ui-qa-plans evidence directory
-const evidence16487 =
-  process.env.EVIDENCE_DIR_16487 ||
-  path.resolve(__dirname, '../../../../../../Documents/ui-qa-plans/plans/qa-16487-evidence');
-const evidence16488 =
-  process.env.EVIDENCE_DIR_16488 ||
-  path.resolve(__dirname, '../../../../../../Documents/ui-qa-plans/plans/qa-16488-evidence');
-
-if (!fs.existsSync(evidence16487)) {
-  fs.mkdirSync(evidence16487, { recursive: true });
-}
-if (!fs.existsSync(evidence16488)) {
-  fs.mkdirSync(evidence16488, { recursive: true });
-}
 
 async function openRelatedTab(page: Page): Promise<Locator> {
   const tabbed = new TabbedPo(page);
@@ -70,10 +53,6 @@ test.describe('Smart Popovers (#16487 & #16488)', { tag: ['@adminUser'] }, () =>
       await popover.target().first().hover();
       await expect(popover.card()).toBeVisible();
 
-      const shotPath = path.join(evidence16487, 'pod-popover-healthy.png');
-
-      await popover.card().screenshot({ path: shotPath });
-
       await expect(popover.readyIndicator()).toBeVisible();
       await expect(popover.card()).toContainText('ReplicaSet');
       await expect(popover.row('Pod IP')).toBeVisible();
@@ -87,10 +66,6 @@ test.describe('Smart Popovers (#16487 & #16488)', { tag: ['@adminUser'] }, () =>
 
       await popover.target().first().hover();
       await expect(popover.card()).toBeVisible();
-
-      const shotPath = path.join(evidence16487, 'pod-popover-job.png');
-
-      await popover.card().screenshot({ path: shotPath });
 
       await expect(popover.readyIndicator()).toBeVisible();
       await expect(popover.card()).toContainText('Job');
@@ -150,10 +125,6 @@ test.describe('Smart Popovers (#16487 & #16488)', { tag: ['@adminUser'] }, () =>
 
       await expect(popover.usage()).toBeVisible({ timeout: 15_000 });
 
-      const shotPath = path.join(evidence16488, 'node-popover.png');
-
-      await popover.card().screenshot({ path: shotPath });
-
       await expect(popover.row('Internal IP')).toBeVisible();
       await expect(popover.row('Version')).toBeVisible();
       await expect(popover.row('OS')).toBeVisible();
@@ -191,10 +162,6 @@ test.describe('Smart Popovers (#16487 & #16488)', { tag: ['@adminUser'] }, () =>
 
       await popover.target().first().hover();
       await expect(popover.card()).toBeVisible();
-
-      const shotPath = path.join(evidence16488, 'node-popover-na.png');
-
-      await popover.card().screenshot({ path: shotPath });
 
       await expect(popover.usageItem('cpu')).toContainText('n/a');
       await expect(popover.usageItem('memory')).toContainText('n/a');

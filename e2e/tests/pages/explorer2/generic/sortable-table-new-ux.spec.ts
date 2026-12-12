@@ -1,6 +1,4 @@
 import { test, expect } from '@/support/fixtures';
-import fs from 'fs';
-import path from 'path';
 import type { Locator, Page, Route } from '@playwright/test';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
 import { ConfigMapsPagePo } from '@/e2e/po/pages/explorer/configmaps.po';
@@ -8,10 +6,6 @@ import ClusterScanPagePo from '@/e2e/po/pages/compliance/clusterscan.po';
 import SortableTablePo from '@/e2e/po/components/sortable-table.po';
 import PagePo from '@/e2e/po/pages/page.po';
 import { LONG } from '@/support/timeouts';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-19147-sortable-table-new-ux-design-evidence';
 
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -311,27 +305,6 @@ async function hiddenColumnLabels(page: Page): Promise<string[]> {
   });
 }
 
-/** Opens View > Columns Configuration of the table-views layout. Safe to call with the menu already open */
-async function openViewColumnsMenu(page: Page): Promise<void> {
-  const columnsItem = page.getByTestId('table-views-view-columns');
-  const columnRows = page.getByTestId(/^table-views-col-(?!handle-)/);
-
-  if (!(await columnsItem.isVisible())) {
-    await page.getByTestId('table-views-view-menu').click();
-  }
-
-  await expect(columnsItem).toBeVisible();
-  await columnsItem.hover();
-
-  try {
-    await columnRows.first().waitFor({ state: 'visible', timeout: 1000 });
-  } catch {
-    await columnsItem.click();
-  }
-
-  await expect(columnRows.first()).toBeVisible();
-}
-
 async function openConfigMapsList(page: Page): Promise<Locator> {
   const configMaps = new ConfigMapsPagePo(page);
 
@@ -351,10 +324,6 @@ async function openConfigMapsList(page: Page): Promise<Locator> {
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 test.describe('Sortable Table New UX Design (#19147)', { tag: ['@generic', '@adminUser'] }, () => {
-  test.beforeAll(() => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  });
-
   test.beforeEach(async ({ page, login }) => {
     await page.setViewportSize(VIEWPORT);
     await login();
@@ -404,12 +373,7 @@ test.describe('Sortable Table New UX Design (#19147)', { tag: ['@generic', '@adm
 
       if (hasLegacyToggle) {
         await toggle.click();
-      } else {
-        // The gear toggle only exists on lists with advanced filtering: capture the menu the user does get
-        await openViewColumnsMenu(page);
       }
-
-      await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-07-column-toggle-alphabetical.png') });
 
       test.skip(
         !hasLegacyToggle,
@@ -431,11 +395,6 @@ test.describe('Sortable Table New UX Design (#19147)', { tag: ['@generic', '@adm
       const toggle = legacyToggleButton(page);
       const hasLegacyToggle = await toggle.isVisible();
 
-      if (!hasLegacyToggle) {
-        await openViewColumnsMenu(page);
-        await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-05-hidden-column-excluded-toggle.png') });
-      }
-
       test.skip(
         !hasLegacyToggle,
         'No list in this build renders the legacy column toggle (it needs advanced filtering), and a hide: true column cannot be injected into a stock list by mocking',
@@ -453,8 +412,6 @@ test.describe('Sortable Table New UX Design (#19147)', { tag: ['@generic', '@adm
       for (const label of hidden) {
         expect(labels).not.toContain(label);
       }
-
-      await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-05-hidden-column-excluded-toggle.png') });
     });
 
     test('Age sort orders the seeded ConfigMaps by creationTimestamp, not by name', async ({ page }) => {
@@ -556,8 +513,6 @@ test.describe('Sortable Table New UX Design (#19147)', { tag: ['@generic', '@adm
 
       await expect(nestedHeader).toBeVisible();
       await expect(nestedHeader).toHaveCSS('font-weight', '600');
-
-      await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-subtable-no-borders-semibold-header.png') });
     });
 
     test('Selecting the parent row highlights it but stops at the sub-table row', async ({ page }) => {
@@ -576,8 +531,6 @@ test.describe('Sortable Table New UX Design (#19147)', { tag: ['@generic', '@adm
 
       await expect(parentRow).toHaveClass(/row-selected/);
       await expect(subTableRow).not.toHaveClass(/row-selected/);
-
-      await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-04-selection-stops-at-subtable.png') });
     });
   });
 });

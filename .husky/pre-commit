@@ -7,6 +7,9 @@ fi
 
 npx lint-staged
 
+# Evidence-capture guard for specs; the script skips branches other than main and release-2.16
+node scripts/check-no-evidence.mjs
+
 # Match CI checks exactly
 npx eslint .
 npx prettier --check '**/*.ts'

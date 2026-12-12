@@ -1,12 +1,7 @@
-import fs from 'fs';
-import path from 'path';
 import { type Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
 import { ProjectsNamespacesListPagePo } from '@/e2e/po/pages/explorer/projects-namespaces.po';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR || '/home/izaac/Documents/ui-qa-plans/plans/qa-9067-project-namespace-filter-evidence';
 
 /** Select a group-by option through the table View menu (skips the click when already selected) */
 async function setGroupBy(page: Page, label: string): Promise<void> {
@@ -47,10 +42,6 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
   let ns1 = '';
   let ns2 = '';
   let nsSame = '';
-
-  test.beforeAll(() => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  });
 
   test.beforeAll(async ({ rancherApi }) => {
     const prefix = rancherApi.createE2EResourceName('qa-9067');
@@ -105,8 +96,6 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
 
   const table = (page: Page) => new ProjectsNamespacesListPagePo(page, 'local').list().resourceTable().sortableTable();
 
-  const shot = (page: Page, name: string) => page.screenshot({ path: path.join(EVIDENCE_DIR, name) });
-
   test('filter by project name in grouped view shows empty and non-empty matching projects', async ({ page }) => {
     const sortable = table(page);
 
@@ -117,8 +106,6 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
     await expect(sortable.groupElementsWithName(project1Name)).toHaveCount(1);
     await expect(sortable.groupElementsWithName(project2Name)).toHaveCount(1);
     await expect(sortable.rowElementWithName(ns1)).toBeVisible();
-
-    await shot(page, 'scenario-01-grouped-filter-empty-and-nonempty-projects.png');
   });
 
   test('filter by project name shows namespaces under matching projects', async ({ page }) => {
@@ -132,8 +119,6 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
     await expect(sortable.rowElementWithName(ns2)).toHaveCount(0);
     await expect(sortable.groupElementsWithName(project1Name)).toHaveCount(1);
     await expect(sortable.rowElementWithName(ns1)).toBeVisible();
-
-    await shot(page, 'scenario-02-grouped-filter-shows-namespaces.png');
   });
 
   test('filter by namespace name shows the namespace and its project group', async ({ page }) => {
@@ -147,8 +132,6 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
     await expect(sortable.groupElementsWithName(project2Name)).toHaveCount(0);
     await expect(sortable.groupElementsWithName(project1Name)).toHaveCount(1);
     await expect(sortable.rowElementWithName(ns1)).toBeVisible();
-
-    await shot(page, 'scenario-03-namespace-name-filter.png');
   });
 
   test('flat list view filter works correctly', async ({ page }) => {
@@ -160,8 +143,6 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
 
     await expect(sortable.rowElementWithName(ns1)).toBeVisible();
     await expect(sortable.rowElementWithName(ns2)).toHaveCount(0);
-
-    await shot(page, 'scenario-04-flat-list-filter.png');
   });
 
   test('two projects with the same display name both appear when filtered', async ({ page }) => {
@@ -179,7 +160,5 @@ test.describe('Project and Namespace List Filter (#9067)', { tag: ['@generic', '
     await expect(sortable.groupElementsWithName(sameName)).toHaveCount(2);
     await expect(sortable.groupElementsWithName('')).toHaveCount(2);
     await expect(sortable.rowElementWithName(nsSame)).toBeVisible();
-
-    await shot(page, 'scenario-05-same-name-projects-filter.png');
   });
 });

@@ -22,6 +22,7 @@
     "report": "playwright show-report",
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
+    "check:evidence": "node scripts/check-no-evidence.mjs",
     "format": "prettier --write '**/*.ts'",
     "format:check": "prettier --check '**/*.ts'",
     "typecheck": "tsc --noEmit",
