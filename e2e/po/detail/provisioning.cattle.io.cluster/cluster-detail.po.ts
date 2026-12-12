@@ -66,7 +66,8 @@ export default abstract class ClusterManagerDetailPagePo extends PagePo {
     return new MachinePoolsListPo(
       this.page,
       '[data-testid="sortable-table-list-container"]',
-      this.self().locator(`#${tabId}-pools`),
+      // Tab panel testid (e.g. tab-panel-machine-pools); the panel id is generated (v-0-0-machine-pools).
+      this.self().locator(`[data-testid="tab-panel-${tabId}-pools"]`),
     );
   }
 

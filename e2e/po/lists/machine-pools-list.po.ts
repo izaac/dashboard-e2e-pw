@@ -10,6 +10,16 @@ export default class MachinePoolsListPo extends BaseResourceList {
     return this.resourceTable().sortableTable().rowWithPartialName(name).column(index);
   }
 
+  // Columns (1-based td nth-of-type, incl. row-check): 1 check, 2 State, 3 Name, 4 Node.
+  // No data-title attributes are rendered on this table's cells.
+  nameCells(): Locator {
+    return this.resourceTable().sortableTable().rowElements().locator('td:nth-of-type(3)');
+  }
+
+  nodeNameCells(): Locator {
+    return this.resourceTable().sortableTable().rowElements().locator('td:nth-of-type(4)');
+  }
+
   machinePoolReadyofDesiredCount(poolName: string, count: RegExp, _options?: { timeout?: number }): Locator {
     return this.resourceTable()
       .sortableTable()

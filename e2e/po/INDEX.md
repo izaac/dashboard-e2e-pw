@@ -209,7 +209,7 @@
 | BaseResourceList | base-resource-list.po.ts | ComponentPo | — | super, masthead, resourceTable, createEditView, actionMenu, rowWithName, state, actionMenuClose (+6) |
 | ClusterRecentEventsListPo | cluster-recent-events-list.po.ts | BaseResourceList | — | super, details, emptyStateRow |
 | ClusterSnapshotsListPo | cluster-snapshots-list.po.ts | BaseResourceList | — | super, details, checkTableIsEmpty, clickOnSnapshotNow, checkSnapshotExist |
-| MachinePoolsListPo | machine-pools-list.po.ts | BaseResourceList | — | super, details, machinePoolReadyofDesiredCount, machineProgressBar, machineProgressBarError, scaleDownButton, scaleUpButton, machineUnavailableCount (+2) |
+| MachinePoolsListPo | machine-pools-list.po.ts | BaseResourceList | — | super, details, nameCells, nodeNameCells, machinePoolReadyofDesiredCount, machineProgressBar, machineProgressBarError, scaleDownButton (+4) |
 | MgmtFeatureFlagListPo | management.cattle.io.feature.po.ts | BaseResourceList | `:scope` | super, elements, elementWithName, details, lockIcon, clickRowActionMenuItem, getRowActionMenuItem, getRowNoActionMenu |
 | OidcClientsListPo | management.cattle.io.oidcclient-list.po.ts | BaseResourceList | `[data-testid=` | super, details, title, issuerURL, discoveryDocument, jwksURI |
 | ProvClusterListPo | provisioning.cattle.io.cluster.po.ts | BaseResourceList | — | explore, exploreDisabled, state, name, version, provider, providerSubType, machines |
