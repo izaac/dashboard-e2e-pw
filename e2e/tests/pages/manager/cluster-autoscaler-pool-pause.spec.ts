@@ -1,16 +1,10 @@
 import { test, expect } from '@/support/fixtures';
 import type { Page, Route } from '@playwright/test';
-import * as path from 'path';
-import * as fs from 'fs';
 import ClusterManagerDetailRke2AmazonEc2PagePo from '@/e2e/po/detail/provisioning.cattle.io.cluster/cluster-detail-rke2-amazon.po';
 import ClusterManagerEditGenericPagePo from '@/e2e/po/edit/provisioning.cattle.io.cluster/edit/cluster-edit-generic.po';
 import { installFakeClusterRoutes } from '@/e2e/blueprints/nav/fake-cluster';
 import { generateProvClusterObj, MACHINE_POOL_ID } from '@/e2e/blueprints/nav/fake-cluster-objects';
 import { generateFakeMachineConfigReply } from '@/e2e/blueprints/nav/edit-cluster';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-15656-cluster-autoscaler-follow-on-work-evidence';
 
 const NAMESPACE = 'fleet-default';
 const PROV_CLUSTER_ID = 'mock-autoscaler-cluster';
@@ -345,10 +339,6 @@ async function dismissWelcomeModal(page: Page): Promise<void> {
 }
 
 test.describe('Cluster Autoscaler - per machine pool pause (#15656)', { tag: ['@manager', '@adminUser'] }, () => {
-  test.beforeAll(() => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  });
-
   test.beforeEach(async ({ page, login }) => {
     await installAutoscalerMocks(page);
     await login();
@@ -387,10 +377,6 @@ test.describe('Cluster Autoscaler - per machine pool pause (#15656)', { tag: ['@
     await expect(scaleUp(AUTOSCALING_POOL)).toBeDisabled();
 
     await groupRow(AUTOSCALING_POOL).scrollIntoViewIfNeeded();
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-01-pool-autoscaler-pause-toggle.png'),
-      fullPage: false,
-    });
 
     // Paused pool: play icon, rocker usable again for manual scaling
     // eslint-disable-next-line playwright/no-raw-locators -- the toggle state is only exposed through the icon class on its <i>
@@ -402,10 +388,6 @@ test.describe('Cluster Autoscaler - per machine pool pause (#15656)', { tag: ['@
     await expect(scaleUp(PAUSED_POOL)).toBeEnabled();
 
     await groupRow(PAUSED_POOL).scrollIntoViewIfNeeded();
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-02-paused-pool-scale-rocker-enabled.png'),
-      fullPage: false,
-    });
   });
 
   test('Scenario 4: cluster edit shows the paused banner and read-only stashed bounds on the paused pool', async ({
@@ -442,10 +424,6 @@ test.describe('Cluster Autoscaler - per machine pool pause (#15656)', { tag: ['@
     await expect(pausedMax).toBeDisabled();
 
     await pausedMax.scrollIntoViewIfNeeded();
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-04-edit-cluster-paused-pool-banner.png'),
-      fullPage: false,
-    });
 
     // The autoscaling pool must not show the paused banner
     await page.getByRole('tab', { name: AUTOSCALING_POOL }).click();

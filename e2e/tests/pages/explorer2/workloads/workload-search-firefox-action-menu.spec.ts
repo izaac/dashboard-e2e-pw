@@ -1,13 +1,7 @@
-import fs from 'fs';
-import path from 'path';
 import type { Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
 import WorkloadSearchPo from '@/e2e/po/components/workload-search.po';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-19631-workload-search-firefox-action-menu-evidence';
 
 const SEARCH_TERM = 'qa-ff';
 const DEPLOYMENTS = ['qa-ff-alpha', 'qa-ff-beta'];
@@ -17,8 +11,6 @@ test.describe('Workload Search Firefox Action Menu & Width (#19631)', { tag: ['@
   let testNamespace = '';
 
   test.beforeAll(async ({ rancherApi }) => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-
     testNamespace = rancherApi.createE2EResourceName('qa-19631-ff');
     await rancherApi.createNamespace(testNamespace);
 
@@ -95,8 +87,6 @@ test.describe('Workload Search Firefox Action Menu & Width (#19631)', { tag: ['@
     const menuWidth = (await search.dropdown().boundingBox())?.width;
 
     expect(menuWidth).toBeGreaterThanOrEqual(inputWidth! - WIDTH_TOLERANCE);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-firefox-search-results-full-width.png') });
   });
 
   test('search results dropdown remains open and fully sized when opening a result action menu', async ({ page }) => {
@@ -107,8 +97,6 @@ test.describe('Workload Search Firefox Action Menu & Width (#19631)', { tag: ['@
 
     await expect(search.dropdown()).toBeVisible();
     await expectFullWidth(search);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-02-firefox-search-results-action-menu-open.png') });
   });
 
   test('pressing Escape closes the action menu while search results remain visible and sized', async ({ page }) => {
@@ -122,8 +110,6 @@ test.describe('Workload Search Firefox Action Menu & Width (#19631)', { tag: ['@
     await expect(search.actionMenus().first()).toBeHidden();
     await expect(search.dropdown()).toBeVisible();
     await expectFullWidth(search);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-03-firefox-search-results-after-escape.png') });
   });
 
   test('clicking the three dots button a second time closes the action menu without collapsing results', async ({
@@ -139,7 +125,5 @@ test.describe('Workload Search Firefox Action Menu & Width (#19631)', { tag: ['@
     await expect(search.actionMenus().first()).toBeHidden();
     await expect(search.dropdown()).toBeVisible();
     await expectFullWidth(search);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-04-firefox-action-menu-toggle-closed.png') });
   });
 });

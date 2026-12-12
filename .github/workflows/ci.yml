@@ -27,6 +27,11 @@ jobs:
       - name: ESLint
         run: npx eslint .
 
+      # Evidence-capture guard for specs, enforced on main and release-2.16 only
+      - name: No evidence code in specs
+        if: contains(fromJSON('["main", "release-2.16"]'), github.base_ref || github.ref_name)
+        run: yarn check:evidence
+
       - name: Prettier
         run: npx prettier --check '**/*.ts'
 

@@ -1,14 +1,9 @@
-import path from 'path';
 import { type Locator, type Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import PagePo from '@/e2e/po/pages/page.po';
 import LabeledInputPo from '@/e2e/po/components/labeled-input.po';
 import RadioGroupInputPo from '@/e2e/po/components/radio-group-input.po';
 import { EXTRA_LONG, LONG } from '@/support/timeouts';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-12212-pod-container-name-edit-lock-evidence';
 
 const PAUSE_IMAGE = 'registry.k8s.io/pause:3.10';
 const STANDALONE_POD = 'qa-standalone-pod';
@@ -164,10 +159,6 @@ test.describe('Workload Pod Container Lock (#12212)', { tag: ['@explorer2', '@ad
     await expect(removeContainerButton(page, 0)).toBeHidden();
 
     await dismissModalIfPresent(page);
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-01-pod-edit-container-locked.png'),
-      fullPage: true,
-    });
   });
 
   test('should lock container controls on every container tab when editing a multi-container pod', async ({ page }) => {
@@ -198,10 +189,6 @@ test.describe('Workload Pod Container Lock (#12212)', { tag: ['@explorer2', '@ad
     await expect(addContainerButton(page)).toBeHidden();
 
     await dismissModalIfPresent(page);
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-02-multi-container-pod-tabs-locked.png'),
-      fullPage: true,
-    });
   });
 
   test('should keep container controls unlocked when cloning a pod', async ({ page }) => {
@@ -214,10 +201,6 @@ test.describe('Workload Pod Container Lock (#12212)', { tag: ['@explorer2', '@ad
     await expect(addContainerButton(page)).toBeVisible();
 
     await dismissModalIfPresent(page);
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-04-pod-clone-container-unlocked.png'),
-      fullPage: true,
-    });
   });
 
   test('should keep container controls unlocked when editing a deployment', async ({ page }) => {
@@ -231,9 +214,5 @@ test.describe('Workload Pod Container Lock (#12212)', { tag: ['@explorer2', '@ad
     await expect(addContainerButton(page)).toBeVisible();
 
     await dismissModalIfPresent(page);
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-06-deployment-edit-container-unlocked.png'),
-      fullPage: true,
-    });
   });
 });

@@ -1,11 +1,7 @@
-import path from 'path';
 import { type Locator, type Page, type Route } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import { WorkloadsDeploymentsDetailsPagePo } from '@/e2e/po/pages/explorer/workloads/workloads-deployments.po';
 import { EXTRA_LONG, LONG } from '@/support/timeouts';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR || '/home/izaac/Documents/ui-qa-plans/plans/qa-17913-workload-pods-scale-rocker-evidence';
 
 const GRACE_DEPLOYMENT = 'qa-scale-grace';
 const STANDARD_DEPLOYMENT = 'qa-scale-std';
@@ -132,11 +128,6 @@ test.describe('Workload Pods Card Scale Rocker (#17913)', { tag: ['@explorer2', 
     // The extra pod ignores SIGTERM, so it stays Terminating while the rocker keeps showing the desired replicas
     await expect(podsCard(page, detailsPage).getByText('Terminating')).toBeVisible({ timeout: LONG });
     await expect(detailsPage.scalerValue()).toHaveText('2');
-
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-01-terminating-pods-rocker-shows-replicas.png'),
-      fullPage: true,
-    });
   });
 
   test('should increment replicas on a standard deployment and block the buttons while in flight', async ({ page }) => {
@@ -180,11 +171,6 @@ test.describe('Workload Pods Card Scale Rocker (#17913)', { tag: ['@explorer2', 
     await expect(detailsPage.scaleUpButton()).toHaveAttribute('aria-disabled', 'false');
     await expect(detailsPage.scaleDownButton()).toHaveAttribute('aria-disabled', 'false');
     await expect(detailsPage.scalerValue()).toHaveText('2');
-
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-02-standard-deployment-scale-rocker.png'),
-      fullPage: true,
-    });
   });
 
   test('should roll the rocker back to the previous value when the scale request fails', async ({ page }) => {
@@ -233,11 +219,6 @@ test.describe('Workload Pods Card Scale Rocker (#17913)', { tag: ['@explorer2', 
     // Rolled back to the saved value and re-enabled
     await expect(detailsPage.scalerValue()).toHaveText('1');
     await expect(detailsPage.scaleUpButton()).toHaveAttribute('aria-disabled', 'false');
-
-    await page.screenshot({
-      path: path.join(EVIDENCE_DIR, 'scenario-05-scale-failure-rollback.png'),
-      fullPage: true,
-    });
 
     await page.unroute('**/v1/apps.deployments/**', failHandler);
   });

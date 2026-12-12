@@ -1,13 +1,7 @@
-import fs from 'fs';
-import path from 'path';
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import { ConfigMapsPagePo } from '@/e2e/po/pages/explorer/configmaps.po';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
-
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-15222-rearrange-and-hide-table-columns-evidence';
 
 /** The visible column labels of the table, in order: the checkbox and actions headers have no text */
 async function headerLabels(table: Locator): Promise<string[]> {
@@ -87,10 +81,6 @@ test.describe('Table Columns Customization (#15222)', { tag: ['@generic', '@admi
   let table: Locator;
   let initialHeaders: string[];
 
-  test.beforeAll(() => {
-    fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
-  });
-
   test.beforeEach(async ({ login, page, rancherApi }) => {
     // Column visibility and order live in the user's saved table views: start from none, and restore afterwards
     const prefs = await rancherApi.getRancherResource('v1', 'userpreferences');
@@ -133,8 +123,6 @@ test.describe('Table Columns Customization (#15222)', { tag: ['@generic', '@admi
     await expect.poll(() => headerLabels(table)).not.toContain('Data');
     // The other columns are untouched
     await expect.poll(() => headerLabels(table)).toEqual(initialHeaders.filter((h) => h !== 'Data'));
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-hide-column-removed-from-table.png') });
   });
 
   test('essential core columns remain locked and cannot be hidden', async ({ page }) => {
@@ -148,8 +136,6 @@ test.describe('Table Columns Customization (#15222)', { tag: ['@generic', '@admi
     await expect(nameRow).toHaveClass(/locked/);
     // Core columns get a lock icon instead of the reorder grip
     await expect(page.getByTestId('table-views-col-handle-name')).toHaveCount(0);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-02-locked-core-columns.png') });
 
     // A disabled row refuses a real click, so dispatch the event to prove the handler ignores it too
     await nameRow.dispatchEvent('click');
@@ -186,8 +172,6 @@ test.describe('Table Columns Customization (#15222)', { tag: ['@generic', '@admi
     await expect.poll(() => headerLabels(table)).toEqual(expected);
     expect(expected).not.toEqual(initialHeaders);
     expect(expected.indexOf(movedLabel)).toBe(fromIndex + 1);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-03-keyboard-reorder-column-position.png') });
   });
 
   test('Select All Columns restores all hidden optional columns', async ({ page }) => {
@@ -204,8 +188,6 @@ test.describe('Table Columns Customization (#15222)', { tag: ['@generic', '@admi
     for (const label of initialHeaders) {
       await expect.poll(() => headerLabels(table)).toContain(label);
     }
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-05-select-all-columns-restored.png') });
   });
 
   test('Reset Columns to Default restores the original schema order and visibility', async ({ page }) => {
@@ -228,7 +210,5 @@ test.describe('Table Columns Customization (#15222)', { tag: ['@generic', '@admi
     await closeMenu(page);
 
     await expect.poll(() => headerLabels(table)).toEqual(initialHeaders);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-06-reset-columns-to-default.png') });
   });
 });

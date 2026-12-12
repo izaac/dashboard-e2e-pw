@@ -1,19 +1,11 @@
-import fs from 'fs';
-import path from 'path';
 import type { Page } from '@playwright/test';
 import { test, expect } from '@/support/fixtures';
 import WelcomeDialogPo from '@/e2e/po/prompts/welcome-dialog.po';
 import WorkloadSearchPo from '@/e2e/po/components/workload-search.po';
 import { NamespaceFilterPo } from '@/e2e/po/components/namespace-filter.po';
 
-const EVIDENCE_DIR =
-  process.env.QA_EVIDENCE_DIR ||
-  '/home/izaac/Documents/ui-qa-plans/plans/qa-19634-workload-search-action-menu-focus-evidence';
-
 const SEARCH_TERM = 'qa-search';
 const DEPLOYMENTS = ['qa-search-alpha', 'qa-search-beta'];
-
-fs.mkdirSync(EVIDENCE_DIR, { recursive: true });
 
 test.describe('Workload Search Action Menu and Focus (#19634)', { tag: ['@explorer2', '@adminUser'] }, () => {
   let testNamespace = '';
@@ -90,13 +82,9 @@ test.describe('Workload Search Action Menu and Focus (#19634)', { tag: ['@explor
     await expect(menus.first()).toBeVisible();
     await expect(menus).toHaveCount(1);
 
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-01-single-active-action-menu.png') });
-
     // Re-click the same kebab: menu closes
     await search.kebab(0).click();
     await expect(menus).toHaveCount(0);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-02-reclick-kebab-closes-menu.png') });
   });
 
   test('kebab button does not keep a focus ring after the menu is closed with the mouse', async ({ page }) => {
@@ -112,8 +100,6 @@ test.describe('Workload Search Action Menu and Focus (#19634)', { tag: ['@explor
 
     // A mouse interaction must not leave a keyboard-style (focus-visible) ring on the kebab
     await expect.poll(() => kebab.evaluate((el) => el.matches(':focus-visible'))).toBe(false);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-04-no-focus-ring-on-close.png') });
   });
 
   test('typing while a result is focused goes to the search input and does not trigger page shortcuts', async ({
@@ -132,7 +118,5 @@ test.describe('Workload Search Action Menu and Focus (#19634)', { tag: ['@explor
     await expect(input).toBeFocused();
     await expect(input).toHaveValue(`${SEARCH_TERM}n`);
     await expect(new NamespaceFilterPo(page).getOptions()).toHaveCount(0);
-
-    await page.screenshot({ path: path.join(EVIDENCE_DIR, 'scenario-05-typing-in-result-focuses-search.png') });
   });
 });
